@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import RASTER from "../scripts/data/raster-colors.json";
 import STATS from "../src/data/district-stats.json";
-import { RASTER_RAMPS, WORLDCOVER } from "../src/design/ramps";
+import { LAND_TINTS, RASTER_RAMPS, WORLDCOVER } from "../src/design/ramps";
 import {
   MIN_SHARE,
   along,
@@ -29,6 +29,8 @@ test("the card's land-cover colours are the raster's, class for class", () => {
   // If these drift, a share on the card and a pixel on the map stop reading
   // as the same thing, and nothing else would notice.
   assert.deepEqual(WORLDCOVER, RASTER.landcover.classes);
+  // The relief model and the district card share the natural tints.
+  assert.deepEqual(LAND_TINTS, RASTER.landcover.tints);
 });
 
 test("land cover for every district sums to its classified cells", () => {

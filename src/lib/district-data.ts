@@ -8,7 +8,7 @@
  */
 import STATS from "@/data/district-stats.json";
 import LANDCOVER from "../../public/data/layers/landcover.json";
-import { OTHER_CLASS, WORLDCOVER, type Ramp } from "@/design/ramps";
+import { LAND_TINTS, OTHER_CLASS, type Ramp } from "@/design/ramps";
 
 export interface Sourced {
   source: string;
@@ -70,7 +70,7 @@ export function landCover(id: string): CoverShare[] {
       code,
       name: LEGEND[code] ?? `Class ${code}`,
       share,
-      colour: WORLDCOVER[code] ?? OTHER_CLASS,
+      colour: LAND_TINTS[code] ?? OTHER_CLASS,
     });
   }
   rows.sort((a, b) => b.share - a.share || a.code.localeCompare(b.code));

@@ -4,6 +4,7 @@ import {
   CHOSEN_LIFT,
   DISTRICT_LIFT,
   STAGES,
+  stageDepth,
   chosenDistrict,
   focusProvince,
   pieceTransforms,
@@ -226,4 +227,16 @@ test("the transforms are deterministic", () => {
   const first = transforms(0.62, { kind: "province", province: "LP" });
   const second = transforms(0.62, { kind: "province", province: "LP" });
   assert.deepEqual([...first.entries()], [...second.entries()]);
+});
+
+test("the slider has no dead stretch, wherever the reader is", () => {
+  const country = { kind: "country" } as const;
+  const province = { kind: "province", province: "LP" } as const;
+  assert.equal(stageDepth(0, country), 0);
+  assert.equal(stageDepth(1, country), STAGES.provinces[1], "the country opens fully at 100%");
+  assert.equal(stageDepth(0, province), STAGES.districts[0]);
+  assert.equal(stageDepth(1, province), 1);
+  for (const selection of [country, province])
+    for (let d = 0; d < 1; d += 0.1)
+      assert.ok(stageDepth(d + 0.1, selection) > stageDepth(d, selection));
 });

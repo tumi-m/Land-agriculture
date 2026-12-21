@@ -56,6 +56,18 @@ export const PROVINCE_SHAPES: ProvinceShape[] = PROVINCE_ORDER.map((code) => ({
   ),
 }));
 
+/**
+ * Lesotho, as the gap South Africa's own boundary leaves for it. It is not
+ * part of any figure here; it is drawn as quiet land so the country does
+ * not have a pit in the middle.
+ */
+export const LESOTHO: GeoJSON.Polygon = (() => {
+  const whole = merge(topology, districtGeometries);
+  const gaps = whole.coordinates.flatMap((polygon) => polygon.slice(1));
+  const gap = gaps.reduce((a, b) => (b.length > a.length ? b : a), [] as GeoJSON.Position[]);
+  return { type: 'Polygon', coordinates: [gap] };
+})();
+
 export const DISTRICTS_BY_PROVINCE: Record<ProvinceCode, DistrictShape[]> = PROVINCE_ORDER.reduce(
   (acc, code) => {
     acc[code] = DISTRICTS.filter((d) => d.province === code).sort((a, b) =>

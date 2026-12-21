@@ -13,8 +13,9 @@
  */
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { SCENE } from "@/design/ramps";
+import { STAGE } from "@/design/ramps";
 import { readToken, onThemeChange } from "@/lib/tokens";
+import { setVeilColour } from "./materials";
 import { disposeSubtree } from "./pieces";
 
 /** True when the GPU string names a software rasteriser. */
@@ -48,6 +49,9 @@ function gpuString(): string {
   return name;
 }
 
+/** A long lens: the country reads as an object on a table, not a landscape. */
+export const MODEL_FOV = 28;
+
 export interface SceneCore {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
@@ -56,6 +60,8 @@ export interface SceneCore {
   sun: THREE.DirectionalLight;
   /** Keeps drawing for a while, so a tween has frames to run in. */
   wake: () => void;
+  /** Redraws the shadows on the next frame; call it when a piece has moved. */
+  castShadows: () => void;
   /** The current hover highlight colour, refreshed when the theme flips. */
   accent: () => string;
   dispose: () => void;
@@ -75,11 +81,14 @@ export function createSceneCore({
   host,
   onFrame,
   onResize,
-  fov = 38,
+  fov = MODEL_FOV,
   minDistance = 20,
   maxDistance = 700,
 }: SceneCoreOptions): SceneCore | null {
-  const software = softwareRenderer(gpuString());
+  // The poster script (scripts/poster.mjs) wants the full picture however
+  // long a frame takes, so it can ask for it on a machine with no GPU.
+  const software =
+    document.documentElement.dataset.quality !== "full" && softwareRenderer(gpuString());
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({
@@ -95,6 +104,8 @@ export function createSceneCore({
   renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // Keeps the land's own tints and only rolls off the brightest slopes.
+  renderer.toneMapping = THREE.NeutralToneMapping;
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -115,37 +126,56 @@ export function createSceneCore({
   controls.minPolarAngle = 0.15;
   controls.enablePan = true;
 
-  scene.add(new THREE.HemisphereLight(SCENE.hemiSky, SCENE.hemiGround, 2.2));
-  const sun = new THREE.DirectionalLight(SCENE.sun, 3);
-  sun.position.set(-60, 120, 60);
+  // Set once the frame loop exists; the first theme is read before it does.
+  let themed = () => {};
+  const ambient = new THREE.HemisphereLight();
+  scene.add(ambient);
+  // Light from the upper left, the way maps are shaded, so a ridge reads as
+  // a ridge and not as a valley.
+  const sun = new THREE.DirectionalLight();
+  sun.position.set(-118, 108, -118);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
-    left: -140,
-    right: 140,
-    top: 140,
-    bottom: -140,
-    far: 400,
+    left: -78,
+    right: 78,
+    top: 78,
+    bottom: -78,
+    near: 20,
+    far: 420,
   });
-  sun.shadow.bias = -0.001;
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.08;
   scene.add(sun);
+  // Turning the camera does not move a shadow, so the depth pass only runs
+  // when something on the table has.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  const castShadows = () => {
+    renderer.shadowMap.needsUpdate = true;
+  };
 
-  const rim = new THREE.DirectionalLight(SCENE.rim, 2);
-  rim.position.set(80, 45, -100);
-  scene.add(rim);
-
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(650, 650),
-    new THREE.ShadowMaterial({ opacity: 0.35 }),
-  );
+  const shade = new THREE.ShadowMaterial();
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), shade);
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -1;
+  floor.position.y = -0.02;
   floor.receiveShadow = true;
   scene.add(floor);
 
   let accent = readToken("--clay");
-  const stopTheme = onThemeChange(() => {
+  const stopTheme = onThemeChange((theme) => {
     accent = readToken("--clay");
+    const light = STAGE[theme];
+    ambient.color.set(light.sky);
+    ambient.groundColor.set(light.ground);
+    ambient.intensity = light.ambient;
+    sun.color.set(light.sun);
+    sun.intensity = light.sunlight;
+    shade.color.set(light.shadow);
+    shade.opacity = light.shadowOpacity;
+    setVeilColour(light.veil);
+    renderer.shadowMap.needsUpdate = true;
+    themed();
   });
 
   let frameHandle = 0;
@@ -180,6 +210,8 @@ export function createSceneCore({
     activeUntil = performance.now() + awakeMs;
     requestFrame();
   };
+
+  themed = wake;
 
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -232,6 +264,7 @@ export function createSceneCore({
     controls,
     sun,
     wake,
+    castShadows,
     accent: () => accent,
     dispose: () => {
       stopTheme();

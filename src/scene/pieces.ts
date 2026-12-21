@@ -1,32 +1,50 @@
 /**
- * Pieces of the exploded model: province plates, district four-slice stacks,
- * the rivers draped on the land surface and the dressing that ties pieces to
- * their geographic home. Everything three.js about *what is drawn* lives
- * here; `core.ts` owns the renderer and `ModelView` owns behaviour.
+ * Pieces of the exploded model: province plates, the four-layer stack of
+ * each district, and the dressing that ties pieces to their geographic home.
+ * Everything three.js about *what is drawn* lives here; `relief.ts` makes the
+ * shapes, `materials.ts` paints them, `core.ts` owns the renderer and the
+ * lights, and the explorer component owns behaviour.
  */
 import * as THREE from "three";
-import { projectedRings } from "@/lib/geo";
-import { LAND_LAYERS, sliceHeight } from "@/lib/exploded-map";
-import { applyRelief, surfacePoint, type Dem } from "@/lib/dem";
+import { LAND_LAYERS, sliceHeight, stackLevel } from "@/lib/exploded-map";
+import type { Dem } from "@/lib/dem";
 import { SCENE } from "@/design/ramps";
 import type { ProvinceCode } from "@/lib/types";
-import RIVERS from "@/data/sa-rivers.json";
-import { setPlanarUv } from "./textures";
+import { capMaterial, wallMaterial } from "./materials";
+import {
+  BASE_THICKNESS,
+  landHeight,
+  makeSlab,
+  outlineSurface,
+  raiseSlab,
+  type Slab,
+  type SlabOptions,
+} from "./relief";
 
 export interface Piece {
   id: string;
   province: ProvinceCode;
   group: THREE.Group;
+  /** One surface per layer, in LAND_LAYERS order; a province has just the land. */
   meshes: THREE.Mesh[];
   centre: THREE.Vector3;
   size: THREE.Vector3;
   anchor: THREE.Vector3;
-  /** World centre before re-centring — needed to map vertices back to lon/lat. */
+  /** World centre before re-centring, needed to map vertices back to lon/lat. */
   origin: THREE.Vector3;
+  /** Height of the land at the middle of the piece, for its name to stand on. */
+  crown: number;
+  slabs: { slab: Slab; options: SlabOptions }[];
 }
 
-/** Slab thickness in world units; relief is measured against it. */
-export const EXTRUDE_DEPTH = 0.6;
+/** How long an edge may be before it is split, in scene units (1 ≈ 16 km). */
+const PROVINCE_EDGE = 0.8;
+const DISTRICT_EDGE = 0.5;
+/** How thick a lifted layer is. The base layer runs down to the floor. */
+const SHEET_THICKNESS = 0.42;
+
+/** A province is as tall as its districts' closed stacks, so opening it does not jump. */
+export const PLATE_RISE = BASE_THICKNESS + sliceHeight(LAND_LAYERS.length - 1, 0);
 
 export function makePiece(
   id: string,
@@ -34,58 +52,46 @@ export function makePiece(
   geometry: GeoJSON.Polygon | GeoJSON.MultiPolygon,
   stack: boolean,
 ): Piece {
-  const shapes = projectedRings(geometry).map(({ outer, holes }) => {
-    const shape = new THREE.Shape(
-      outer.map(([x, y]) => new THREE.Vector2(x, y)),
-    );
-    for (const hole of holes)
-      shape.holes.push(
-        new THREE.Path(hole.map(([x, y]) => new THREE.Vector2(x, y))),
-      );
-    return shape;
-  });
-  const geometry3d = new THREE.ExtrudeGeometry(shapes, {
-    depth: EXTRUDE_DEPTH,
-    bevelEnabled: true,
-    bevelSize: 0.07,
-    bevelThickness: 0.06,
-    bevelSegments: 2,
-  });
-  geometry3d.rotateX(-Math.PI / 2);
-  // District slices wear the baked rasters; the coordinates are taken now,
-  // while the positions are still in scene space.
-  if (stack) setPlanarUv(geometry3d, { x: 0, z: 0 });
-  geometry3d.computeBoundingBox();
-  const box = geometry3d.boundingBox!;
-  const centre = box.getCenter(new THREE.Vector3());
-  centre.y = 0;
-  const size = box.getSize(new THREE.Vector3());
-  geometry3d.translate(-centre.x, 0, -centre.z);
+  const surface = outlineSurface(geometry, stack ? DISTRICT_EDGE : PROVINCE_EDGE);
+  const box = new THREE.Box2();
+  for (let i = 0; i < surface.points.length; i += 2)
+    box.expandByPoint(new THREE.Vector2(surface.points[i], surface.points[i + 1]));
+  const middle = box.getCenter(new THREE.Vector2());
+  const extent = box.getSize(new THREE.Vector2());
+  const centre = new THREE.Vector3(middle.x, 0, middle.y);
   const group = new THREE.Group();
   group.position.copy(centre);
+
+  const plate: SlabOptions = { origin: centre, rise: PLATE_RISE, sheet: null };
+  const base: SlabOptions = { origin: centre, rise: BASE_THICKNESS, sheet: null };
+  const sheet: SlabOptions = { origin: centre, rise: BASE_THICKNESS, sheet: SHEET_THICKNESS };
+  // The three lifted layers are one shape drawn three times.
+  const slabs = (stack ? [base, sheet] : [plate]).map((options) => ({
+    slab: makeSlab(surface, options),
+    options,
+  }));
+
   const meshes = (stack ? LAND_LAYERS : [LAND_LAYERS[0]]).map((layer, i) => {
-    const material = new THREE.MeshStandardMaterial({
-      color: layer.colour,
-      roughness: 0.65,
-      metalness: 0.12,
-      transparent: true,
-    });
-    const mesh = new THREE.Mesh(geometry3d, material);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.position.y = stack ? sliceHeight(i, 0) : 0;
-    mesh.userData = { id, province, layer: layer.id };
-    group.add(mesh);
-    const line = new THREE.LineSegments(
-      new THREE.EdgesGeometry(geometry3d, 25),
-      new THREE.LineBasicMaterial({
-        color: layer.colour,
-        transparent: true,
-        opacity: 0.65,
-      }),
-    );
-    mesh.add(line);
-    return mesh;
+    const level = stackLevel(i);
+    const { slab } = slabs[stack && level > 0 ? 1 : 0];
+    const userData = { id, province, layer: layer.id };
+    const cap = new THREE.Mesh(slab.cap, capMaterial(stack ? layer.colour : SCENE.modelBase));
+    const wall = new THREE.Mesh(slab.wall, wallMaterial(stack ? layer.colour : SCENE.earth));
+    cap.castShadow = cap.receiveShadow = true;
+    wall.castShadow = wall.receiveShadow = true;
+    cap.position.y = stack ? sliceHeight(level, 0) : 0;
+    cap.userData = userData;
+    wall.userData = userData;
+    cap.add(wall);
+    if (layer.id === "land") {
+      const rim = new THREE.LineSegments(
+        slab.rim,
+        new THREE.LineBasicMaterial({ color: SCENE.border, transparent: true, opacity: 0.55 }),
+      );
+      cap.add(rim);
+    }
+    group.add(cap);
+    return cap;
   });
   return {
     id,
@@ -93,73 +99,26 @@ export function makePiece(
     group,
     meshes,
     centre,
-    size,
+    size: new THREE.Vector3(extent.x, PLATE_RISE, extent.y),
     anchor: centre.clone(),
     origin: centre.clone(),
+    crown: PLATE_RISE,
+    slabs,
   };
 }
 
-/**
- * Lifts every piece onto the real land surface and rebuilds the outlines that
- * snapshot the old geometry. The slabs draw flat until the grid resolves; a
- * failed fetch simply leaves them as they were.
- */
-export function applyReliefToPieces(pieces: Piece[], dem: Dem): void {
-  for (const piece of pieces) {
-    const geometry = piece.meshes[0].geometry;
-    applyRelief(geometry, dem, EXTRUDE_DEPTH, piece.origin);
-    for (const mesh of piece.meshes) {
-      const material = mesh.material as THREE.MeshStandardMaterial;
-      material.vertexColors = true;
-      material.needsUpdate = true;
-    }
-    for (const mesh of piece.meshes) {
-      for (const child of mesh.children) {
-        if (child instanceof THREE.LineSegments) {
-          child.geometry.dispose();
-          child.geometry = new THREE.EdgesGeometry(geometry, 25);
-        }
-      }
-    }
-  }
+/** The wall under a layer's surface. */
+export function wallOf(mesh: THREE.Mesh): THREE.Mesh {
+  return mesh.children[0] as THREE.Mesh;
 }
 
 /**
- * The major rivers, draped on the land surface. Six lines from Natural Earth
- * — the Orange, Vaal, Limpopo and Okavango — which is what the irrigation
- * schemes in the dossiers actually draw from.
+ * Lifts a piece onto the real land surface. Pieces draw flat until the grid
+ * resolves; a failed fetch simply leaves them as they were.
  */
-export function buildRivers(dem: Dem, countryCentre: THREE.Vector3): THREE.Group {
-  const group = new THREE.Group();
-  for (const feature of RIVERS.features) {
-    const coordinates = feature.geometry.coordinates as unknown;
-    const parts: [number, number][][] =
-      feature.geometry.type === "MultiLineString"
-        ? (coordinates as [number, number][][])
-        : [coordinates as [number, number][]];
-    for (const line of parts) {
-      const points = line.map(([lon, lat]) =>
-        surfacePoint(
-          dem,
-          lon,
-          lat,
-          EXTRUDE_DEPTH + 0.16 + countryCentre.y,
-        ).sub(countryCentre),
-      );
-      if (points.length < 2) continue;
-      group.add(
-        new THREE.Line(
-          new THREE.BufferGeometry().setFromPoints(points),
-          new THREE.LineBasicMaterial({
-            color: SCENE.water,
-            transparent: true,
-            opacity: 0.85,
-          }),
-        ),
-      );
-    }
-  }
-  return group;
+export function raisePiece(piece: Piece, dem: Dem): void {
+  for (const { slab, options } of piece.slabs) raiseSlab(slab, dem, options);
+  piece.crown = PLATE_RISE + landHeight(dem, piece.origin.x, piece.origin.z);
 }
 
 /** The faint outline that marks where the selected province sits in the country. */
@@ -167,40 +126,19 @@ export function buildFootprints(
   provinces: Piece[],
 ): { id: string; outline: THREE.LineSegments }[] {
   return provinces.map((piece) => {
+    const flat = piece.slabs[0].slab.rim.clone();
+    const position = flat.getAttribute("position");
+    for (let i = 0; i < position.count; i++) position.setY(i, 0.03);
     const outline = new THREE.LineSegments(
-      new THREE.EdgesGeometry(piece.meshes[0].geometry, 25),
+      flat,
       new THREE.LineBasicMaterial({
         color: SCENE.footprint,
         transparent: true,
-        opacity: 0.4,
+        opacity: 0.45,
       }),
     );
     outline.position.copy(piece.centre);
-    outline.position.y = -0.2;
     return { id: piece.id, outline };
-  });
-}
-
-/** Dashed lines from each district's resting place to where it has flown. */
-export function buildTethers(
-  districts: Piece[],
-): { piece: Piece; line: THREE.Line }[] {
-  return districts.map((piece) => {
-    const geometry = new THREE.BufferGeometry().setFromPoints([
-      piece.centre,
-      piece.centre,
-    ]);
-    const line = new THREE.Line(
-      geometry,
-      new THREE.LineDashedMaterial({
-        color: SCENE.tether,
-        transparent: true,
-        opacity: 0.32,
-        dashSize: 0.5,
-        gapSize: 0.5,
-      }),
-    );
-    return { piece, line };
   });
 }
 

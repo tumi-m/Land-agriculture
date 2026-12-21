@@ -1,6 +1,7 @@
 /**
- * The baked rasters draped on the model's slices: land cover on the land
- * slice, soil pH on the soil slice, rainfall on the water slice.
+ * The baked rasters draped on the model: the land-cover skin on every
+ * surface you would stand on, soil pH on the soil layer, rainfall on the
+ * water layer.
  *
  * The rasters are plain longitude/latitude grids; the model is drawn in
  * Mercator. Mercator is separable — x follows longitude linearly, y follows
@@ -93,50 +94,42 @@ export function sourceRow(
   return ((grid.north - lat) / (grid.north - grid.south)) * sourceRows - 0.5;
 }
 
-/**
- * Writes planar texture coordinates for a geometry whose positions are in
- * scene space offset by `origin` (a piece is built around its own centre).
- * The walls take the colour of the cell at their foot, like a cut through
- * the layer.
- */
-export function setPlanarUv(
-  geometry: THREE.BufferGeometry,
-  origin: { x: number; z: number },
-  bounds: SceneBounds = sceneBounds(),
-): void {
-  const position = geometry.getAttribute("position");
-  const uv = new Float32Array(position.count * 2);
-  for (let i = 0; i < position.count; i++) {
-    const [u, v] = sceneUv(
-      position.getX(i) + origin.x,
-      position.getZ(i) + origin.z,
-      bounds,
-    );
-    uv[i * 2] = u;
-    uv[i * 2 + 1] = v;
-  }
-  geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-}
-
-/** Which baked raster each slice shows. Government land has none. */
-export const SLICE_RASTER: Partial<Record<LandLayer, { file: string; categorical: boolean }>> = {
-  land: { file: "landcover", categorical: true },
-  soil: { file: "soil-ph", categorical: false },
-  climate: { file: "rain", categorical: false },
+/** Which baked raster each lifted layer shows. The land wears the skin; government land has none. */
+export const SLICE_RASTER: Partial<Record<LandLayer, string>> = {
+  soil: "soil-ph",
+  climate: "rain",
 };
+
+let skin: Promise<THREE.Texture | null> | null = null;
+
+/**
+ * The surface of the land: WorldCover classes in natural tints, shaded with
+ * elevation, rows already in Mercator (scripts/data/bake-skin.mjs). Resolves
+ * null when it does not load, and the land keeps its flat colour.
+ */
+export function loadSkin(): Promise<THREE.Texture | null> {
+  skin ??= new THREE.TextureLoader()
+    .loadAsync("/data/layers/skin.webp")
+    .then((texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 4;
+      return texture;
+    })
+    .catch(() => null);
+  return skin;
+}
 
 const cache = new Map<string, Promise<THREE.Texture | null>>();
 
 /**
  * Loads a layer's colour raster and resamples its rows into Mercator
- * spacing. Categorical layers keep hard edges: a blend of two land-cover
- * classes is a colour that means nothing. Resolves null when the image does
- * not load, so a slice simply keeps its flat colour.
+ * spacing. Resolves null when the image does not load, so a layer simply
+ * keeps its flat colour.
  */
 export function loadSliceTexture(layer: LandLayer): Promise<THREE.Texture | null> {
-  const raster = SLICE_RASTER[layer];
-  if (!raster) return Promise.resolve(null);
-  const cached = cache.get(raster.file);
+  const file = SLICE_RASTER[layer];
+  if (!file) return Promise.resolve(null);
+  const cached = cache.get(file);
   if (cached) return cached;
   const promise = new Promise<THREE.Texture | null>((resolve) => {
     const image = new Image();
@@ -160,15 +153,10 @@ export function loadSliceTexture(layer: LandLayer): Promise<THREE.Texture | null
       }
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
-      if (raster.categorical) {
-        texture.magFilter = THREE.NearestFilter;
-        texture.minFilter = THREE.NearestFilter;
-        texture.generateMipmaps = false;
-      }
       resolve(texture);
     };
-    image.src = `/data/layers/${raster.file}.color.png`;
+    image.src = `/data/layers/${file}.color.png`;
   });
-  cache.set(raster.file, promise);
+  cache.set(file, promise);
   return promise;
 }

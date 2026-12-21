@@ -26,6 +26,7 @@ module.exports = {
         path: "^src",
         pathNot: [
           "^src/components/explorer/ModelView.tsx",
+          "^src/components/explorer/useModelScene.ts",
           "^src/components/LandScene.tsx",
           "^src/scene/",
           "^src/lib/dem.ts",

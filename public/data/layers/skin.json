@@ -1,0 +1,40 @@
+{
+  "layer": "skin",
+  "west": 16.35,
+  "south": -35,
+  "east": 33.05,
+  "north": -22,
+  "width": 1600,
+  "height": 1422,
+  "projection": "Mercator rows",
+  "resolution": "land cover on a grid under 2 km, shaded with elevation on a ~2.3 km grid",
+  "source": "ESA WorldCover 2021 v200; elevation Mapzen / USGS / SRTM; rivers Natural Earth",
+  "licence": "CC BY 4.0",
+  "date": "2021",
+  "legend": {
+    "10": "Tree cover",
+    "20": "Shrubland",
+    "30": "Grassland",
+    "40": "Cropland",
+    "50": "Built-up",
+    "60": "Bare / sparse vegetation",
+    "70": "Snow and ice",
+    "80": "Permanent water bodies",
+    "90": "Herbaceous wetland",
+    "95": "Mangroves",
+    "100": "Moss and lichen"
+  },
+  "tints": {
+    "10": "#4d6a3e",
+    "20": "#b48f5f",
+    "30": "#cdb878",
+    "40": "#a7a55e",
+    "50": "#6b5148",
+    "60": "#c98a5e",
+    "70": "#eeeeee",
+    "80": "#3d7c96",
+    "90": "#5c8f7c",
+    "95": "#4d8a5c",
+    "100": "#c2b48a"
+  }
+}

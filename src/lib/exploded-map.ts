@@ -74,15 +74,27 @@ export function explosionOffset(
   centre: [number, number],
   parent: [number, number],
   amount: number,
+  /** The furthest a piece may travel, in scene units. */
+  reach = 14,
 ): [number, number] {
   const dx = centre[0] - parent[0],
     dz = centre[1] - parent[1];
   const length = Math.hypot(dx, dz);
-  const scale = (Math.max(0, Math.min(1, amount)) * 14) / Math.max(length, 8);
+  const scale = (Math.max(0, Math.min(1, amount)) * reach) / Math.max(length, 8);
   return [dx * scale, dz * scale];
 }
-export function sliceHeight(index: number, amount: number) {
-  return index * (0.7 + Math.max(0, Math.min(1, amount)) * 5);
+/**
+ * Where a layer sits in a district's stack, counted from the floor. The land
+ * you would stand on is on top, the soil under it, water under that, and the
+ * government land register at the base, so a closed stack looks like the
+ * place itself and opening it digs down.
+ */
+export function stackLevel(layerIndex: number) {
+  return LAND_LAYERS.length - 1 - layerIndex;
+}
+/** Height of a stack level above the floor: closed at 0, fully opened at 1. */
+export function sliceHeight(level: number, amount: number) {
+  return level * (0.5 + Math.max(0, Math.min(1, amount)) * 5);
 }
 
 /** Fit the model to the usable viewport, including narrow portrait canvases. */

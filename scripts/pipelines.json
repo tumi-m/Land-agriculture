@@ -50,6 +50,20 @@
         "public/data/layers/hillshade.json"
       ]
     },
+    "bake-skin": {
+      "description": "Natural-tint land surface to public/data/layers/skin.webp",
+      "command": ["node", "scripts/data/bake-skin.mjs"],
+      "inputs": [
+        "scripts/data/bake-skin.mjs",
+        "scripts/data/raster-colors.json",
+        "src/data/sa-rivers.json",
+        "public/data/sa-dem.png",
+        "public/data/sa-dem.json",
+        "public/data/layers/landcover.values.png",
+        "public/data/layers/landcover.json"
+      ],
+      "outputs": ["public/data/layers/skin.webp", "public/data/layers/skin.json"]
+    },
     "district-stats": {
       "description": "District statistics to src/data/district-stats.json",
       "command": ["node", "scripts/data/district-stats.mjs"],
@@ -79,6 +93,7 @@
   },
   "edges": [
     { "from": "build-dem", "to": "bake-rasters" },
+    { "from": "bake-rasters", "to": "bake-skin" },
     { "from": "build-topo", "to": "district-stats" },
     { "from": "bake-rasters", "to": "district-stats" }
   ]

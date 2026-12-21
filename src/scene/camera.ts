@@ -135,3 +135,51 @@ export function sheetViewOffset(
     scale: Math.min(1.8, Math.max(width / region.width, height / region.height)),
   };
 }
+
+export interface Fit {
+  /** What to orbit around: the subject's middle, on the line of sight. */
+  target: THREE.Vector3;
+  distance: number;
+}
+
+/**
+ * Stands the camera exactly far enough back that every point fits the free
+ * part of the stage, looking along `direction`.
+ *
+ * Each point asks for a distance (deeper points ask for less), and both the
+ * distance and the sideways centring have a closed form, so nothing is
+ * guessed from a bounding size: a tall opened stack and a wide flat country
+ * are both framed edge to edge. `free` is the share of the stage's width and
+ * height the subject may use.
+ */
+export function fitView(
+  points: THREE.Vector3[],
+  direction: THREE.Vector3,
+  fov: number,
+  aspect: number,
+  free: { width: number; height: number },
+): Fit {
+  const back = direction.clone().normalize();
+  const right = new THREE.Vector3(0, 1, 0).cross(back).normalize();
+  const up = back.clone().cross(right);
+  const tan = Math.tan((fov * Math.PI) / 360);
+  const solve = (axis: THREE.Vector3, k: number) => {
+    let high = -Infinity;
+    let low = Infinity;
+    for (const p of points) {
+      high = Math.max(high, p.dot(axis) + k * p.dot(back));
+      low = Math.min(low, p.dot(axis) - k * p.dot(back));
+    }
+    return { distance: (high - low) / (2 * k), centre: (high + low) / 2 };
+  };
+  const x = solve(right, tan * aspect * Math.max(0.1, free.width));
+  const y = solve(up, tan * Math.max(0.1, free.height));
+  const depth = points.reduce((sum, p) => sum + p.dot(back), 0) / Math.max(1, points.length);
+  return {
+    target: right
+      .multiplyScalar(x.centre)
+      .addScaledVector(up, y.centre)
+      .addScaledVector(back, depth),
+    distance: Math.max(x.distance, y.distance) - depth,
+  };
+}

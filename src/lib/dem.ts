@@ -1,4 +1,3 @@
-import * as THREE from "three";
 import { MAP_HEIGHT, MAP_WIDTH, projection } from "./geo";
 
 /**
@@ -26,9 +25,6 @@ export interface Dem {
 
 export const DEM_ATTRIBUTION =
   "Elevation: Mapzen / USGS / SRTM via AWS Terrain Tiles";
-
-/** Metres of elevation per world unit, so relief reads without dwarfing the map. */
-export const RELIEF_EXAGGERATION = 12;
 
 let pending: Promise<Dem | null> | null = null;
 
@@ -106,76 +102,4 @@ export function worldToLonLat(x: number, z: number): [number, number] | null {
     z * 10 + MAP_HEIGHT / 2,
   ]);
   return point ? [point[0], point[1]] : null;
-}
-
-/**
- * Lifts a slab's top face onto the real land surface.
- *
- * The extrusion runs from y=0 to y=depth, so only vertices at the top are moved
- * — the base stays flat and the side walls stretch to meet the new surface,
- * which is what makes an escarpment read as a cliff rather than a fold.
- */
-export function applyRelief(
-  geometry: THREE.BufferGeometry,
-  dem: Dem,
-  depth: number,
-  origin: { x: number; z: number },
-  scale = RELIEF_EXAGGERATION,
-): void {
-  const position = geometry.getAttribute("position");
-  const array = position.array as Float32Array;
-  // World units per metre: the scene spans ~100 units for ~1600 km.
-  const unitsPerMetre = (100 / 1_600_000) * scale;
-  for (let i = 0; i < position.count; i++) {
-    const o = i * 3;
-    // The extrusion only has vertices at its top and bottom rings, so lifting
-    // everything above the half-way line takes the cap and its bevel together
-    // and simply stretches the wall between them.
-    if (array[o + 1] < depth * 0.5) continue;
-    const lonLat = worldToLonLat(array[o] + origin.x, array[o + 2] + origin.z);
-    if (!lonLat) continue;
-    array[o + 1] += elevationAt(dem, lonLat[0], lonLat[1]) * unitsPerMetre;
-  }
-
-  // Shade the surface by height as well as shape. Lighting alone barely
-  // registers on a slab this wide, and a vertex colour multiplies the layer's
-  // own colour, so the palette stays and the ridges become readable.
-  const tint = new Float32Array(position.count * 3);
-  tint.fill(1);
-  for (let i = 0; i < position.count; i++) {
-    const o = i * 3;
-    if (array[o + 1] < depth * 0.5) continue;
-    const lonLat = worldToLonLat(array[o] + origin.x, array[o + 2] + origin.z);
-    if (!lonLat) continue;
-    const t = Math.max(
-      0,
-      Math.min(1, elevationAt(dem, lonLat[0], lonLat[1]) / 2200),
-    );
-    const shade = 0.72 + t * 0.46;
-    tint[o] = shade;
-    tint[o + 1] = shade;
-    tint[o + 2] = shade;
-  }
-  geometry.setAttribute("color", new THREE.BufferAttribute(tint, 3));
-
-  position.needsUpdate = true;
-  geometry.computeVertexNormals();
-  geometry.computeBoundingBox();
-  geometry.computeBoundingSphere();
-}
-
-/** World-space position for a lon/lat, on the land surface. */
-export function surfacePoint(
-  dem: Dem | null,
-  lon: number,
-  lat: number,
-  baseY: number,
-  scale = RELIEF_EXAGGERATION,
-): THREE.Vector3 {
-  const [px, py] = projection([lon, lat]) ?? [MAP_WIDTH / 2, MAP_HEIGHT / 2];
-  const x = (px - MAP_WIDTH / 2) / 10;
-  const z = (py - MAP_HEIGHT / 2) / 10;
-  const unitsPerMetre = (100 / 1_600_000) * scale;
-  const lift = dem ? elevationAt(dem, lon, lat) * unitsPerMetre : 0;
-  return new THREE.Vector3(x, baseY + lift, z);
 }

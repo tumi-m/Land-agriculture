@@ -78,6 +78,25 @@ export const WORLDCOVER: Record<string, string> = {
   "100": "#fae6a0",
 };
 
+/**
+ * The same classes in natural tints: what the relief model's surface is
+ * painted with (scripts/data/raster-colors.json bakes it), so a share on a
+ * district's card and the ground on the model are the same colour.
+ */
+export const LAND_TINTS: Record<string, string> = {
+  "10": "#4d6a3e",
+  "20": "#b48f5f",
+  "30": "#cdb878",
+  "40": "#a7a55e",
+  "50": "#6b5148",
+  "60": "#c98a5e",
+  "70": "#eeeeee",
+  "80": "#3d7c96",
+  "90": "#5c8f7c",
+  "95": "#4d8a5c",
+  "100": "#c2b48a",
+};
+
 /** The bar segment for classes too small to draw on their own. */
 export const OTHER_CLASS = "#9aa39c";
 
@@ -103,26 +122,55 @@ export const LAYERS = {
 } as const;
 
 /**
- * Fixed 3D set design: lights, sky, grid and water lines. Theme-independent
- * staging, kept out of the token system on purpose.
+ * The relief model's set: the colours of its light, its cut edges and its
+ * lines. Day and night are the same land under a different sun.
  */
 export const SCENE = {
   white: "#ffffff",
-  hemiSky: "#d8fff1",
-  hemiGround: "#35424d",
-  sun: "#fff4db",
-  rim: "#73dbe0",
-  water: "#5fb8d6",
-  footprint: "#a1cdb9",
-  tether: "#96b9a7",
-  gridPrimary: "#24404a",
-  gridSecondary: "#182f37",
-  modelBase: "#729f92",
-  /** The stage's mid-tone, so distant grid lines fade into the backdrop. */
-  fog: "#0f2a31",
-  /** The pool of light the country stands in. */
-  glow: "#7fdcc0",
+  /** The land's flat colour until its surface has loaded. */
+  modelBase: "#b9a87a",
+  /** The cut edge of a province. */
+  earth: "#8c6243",
+  /** Provincial and district borders, drawn on the land. */
+  border: "#2c2018",
+  footprint: "#f4efe2",
+  /** Quiet land, before the stage sets its own (see STAGE). */
+  veil: "#cfd6d2",
 } as const;
+
+export interface StageLight {
+  sky: string;
+  ground: string;
+  ambient: number;
+  sun: string;
+  sunlight: number;
+  veil: string;
+  shadow: string;
+  shadowOpacity: number;
+}
+
+export const STAGE: Record<"light" | "dark", StageLight> = {
+  light: {
+    sky: "#e6eef4",
+    ground: "#c9b79c",
+    ambient: 1.5,
+    sun: "#fff1d8",
+    sunlight: 3.1,
+    veil: "#d5dcd8",
+    shadow: "#12313a",
+    shadowOpacity: 0.26,
+  },
+  dark: {
+    sky: "#a9c6d6",
+    ground: "#3a3f3d",
+    ambient: 0.8,
+    sun: "#ffe9c4",
+    sunlight: 2.7,
+    veil: "#3b4a4e",
+    shadow: "#000000",
+    shadowOpacity: 0.5,
+  },
+};
 
 /**
  * Share cards (the opengraph-image files under src/app) and the studio's

@@ -955,3 +955,37 @@ awaiting notices listed, a district link opened from the keyboard — and,
 with Chromium's WebGL switched off, the model shows its fallback and the
 outline link works. Full suite 43/43; budget unchanged at 193.8 kB (the
 page is static and ships no script of its own).
+
+## Landed 21 Dec 2026 — The model is made of the real land
+
+The exploded map used to be flat blocks in one tint per province. Every
+piece now has the land's own surface on it: heights from the same 167×130
+elevation grid the readout uses, drawn 22 times taller than life, and a
+colour for what covers the ground.
+
+- `scripts/data/bake-skin.mjs` bakes `public/data/layers/skin.webp`
+  (1600×1422, 160 kB) from the WorldCover classes in natural tints
+  (`landcover.tints` in `raster-colors.json`, pinned to `LAND_TINTS` by a
+  test), shaded by valley and ridge, with the six major rivers drawn in.
+  `skin.json` carries its source, date and resolution.
+- `src/scene/relief.ts` builds a surface fine enough to follow the ground
+  and takes its walls and rim from that surface's own open edges, so no
+  crack can open between a wall and the land it holds up. A district's
+  layers are the same land lifted apart: what covers it, then soil, then
+  water, on the ground the government register stands on.
+- `src/scene/camera.ts` `fitView` solves the framing exactly from the
+  piece's own corners, inside whatever the panels leave free. It replaces
+  a set of hand-tuned distances.
+- The slider now works at country scale too: it parts the nine provinces.
+  `stageDepth` gives the whole track to the part that can move from where
+  the reader is, so none of it is dead.
+- Lesotho is drawn as quiet land, from the gap the boundary file leaves
+  for it, rather than as a hole.
+
+The scene moved out of `ModelView.tsx` (1562 lines) into
+`useModelScene.ts`; what is left in the component is its controls.
+
+**Checks:** `npm run check` (255 unit tests, 8 new: surface area is kept
+when split, shared borders split in the same places, every vertex stands
+at the height of the ground under it, the framing fits and touches the
+free area at every angle and shape of screen).

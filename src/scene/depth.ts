@@ -61,6 +61,22 @@ export const STAGES = {
   layers: [0.66, 1],
 } as const satisfies Record<string, readonly [number, number]>;
 
+/**
+ * The slider's own 0–1 for the place being looked at. The three stages run
+ * across one scale, but only some of them can be seen from any one place:
+ * the country has no districts to move, and an open province no longer has
+ * provinces to part. Without this, a third of the slider did nothing.
+ */
+export function stageDepth(depth: number, selection: Selection): number {
+  const d = clamp01(depth);
+  return focusProvince(selection) === null
+    ? d * STAGES.provinces[1]
+    : STAGES.districts[0] + d * (1 - STAGES.districts[0]);
+}
+
+/** Districts part by less than provinces do: their province is a smaller table. */
+export const DISTRICT_REACH = 7;
+
 /** Lift in scene units: every visible district rises, the chosen one further. */
 export const DISTRICT_LIFT = 3;
 export const CHOSEN_LIFT = 7;
@@ -163,7 +179,7 @@ export function pieceTransforms(input: DepthInput): Map<string, PieceTransform> 
       input.provinces.find((province) => province.id === district.province)
         ?.centre ?? district.centre;
     const [offsetX, offsetZ] = inFocus
-      ? explosionOffset(district.centre, parent, stageB)
+      ? explosionOffset(district.centre, parent, stageB, DISTRICT_REACH)
       : [0, 0];
     const isChosen =
       chosen !== null &&

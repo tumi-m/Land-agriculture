@@ -1,15 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as THREE from "three";
 import { worldToLonLat } from "../src/lib/dem";
 import {
   LAYER_GRID,
   sceneBounds,
   sceneUv,
-  setPlanarUv,
   sourceRow,
 } from "../src/scene/textures";
-import LANDCOVER from "../public/data/layers/landcover.json";
+import SKIN from "../public/data/layers/skin.json";
 import SOIL from "../public/data/layers/soil-ph.json";
 import RAIN from "../public/data/layers/rain.json";
 
@@ -23,7 +21,7 @@ const close = (a: number, b: number, eps = 1e-6) =>
   assert.ok(Math.abs(a - b) < eps, `${a} ≉ ${b}`);
 
 test("every draped layer is baked on the grid the texture mapping assumes", () => {
-  for (const layer of [LANDCOVER, SOIL, RAIN]) {
+  for (const layer of [SKIN, SOIL, RAIN]) {
     assert.equal(layer.west, LAYER_GRID.west);
     assert.equal(layer.east, LAYER_GRID.east);
     assert.equal(layer.south, LAYER_GRID.south);
@@ -77,7 +75,7 @@ test("resampled rows put each latitude where Mercator puts it, not where a linea
   assert.ok(Math.abs(middle - expected) < 0.6);
 });
 
-test("a vertex over Johannesburg reads the texel over Johannesburg", () => {
+test("a point over Johannesburg reads the texel over Johannesburg", () => {
   const [lon, lat] = [28.05, -26.2];
   const b = sceneBounds();
   // Longitude is linear in Mercator x.
@@ -91,16 +89,7 @@ test("a vertex over Johannesburg reads the texel over Johannesburg", () => {
     if (worldToLonLat(x, mid)![1] > lat) zLo = mid;
     else zHi = mid;
   }
-  // A piece's geometry is built around its own centre; the origin puts the
-  // vertex back where it belongs.
-  const origin = { x: x - 1, z: (zLo + zHi) / 2 - 2 };
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(new Float32Array([1, 0.6, 2]), 3),
-  );
-  setPlanarUv(geometry, origin);
-  const [u, v] = geometry.getAttribute("uv").array as Float32Array;
+  const [u, v] = sceneUv(x, (zLo + zHi) / 2, b);
   close(u, (lon - LAYER_GRID.west) / (LAYER_GRID.east - LAYER_GRID.west), 1e-5);
   // v is in Mercator spacing: the resampled row at 1 - v comes from the
   // source row for Johannesburg's latitude.

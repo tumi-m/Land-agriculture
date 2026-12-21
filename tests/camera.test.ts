@@ -9,6 +9,7 @@ import {
   presetFor,
   sheetInset,
   visibleViewRegion,
+  fitView,
   sheetViewOffset,
 } from "../src/scene/camera";
 
@@ -91,4 +92,32 @@ test("an open sheet shifts the view into the free space instead of zooming it", 
   assert.equal(sheetViewOffset(100, 100, { bottom: 90 }), null);
   assert.ok(sheetViewOffset(1000, 800, { right: 900 })!.scale <= 1.8);
   assert.equal(sheetViewOffset(1440, 900, {}), null);
+});
+
+test("fitView frames every point inside the free part of the stage, and touches it", () => {
+  const box = (w: number, h: number, d: number) =>
+    [-0.5, 0.5].flatMap((x) =>
+      [0, 1].flatMap((y) =>
+        [-0.5, 0.5].map((z) => new THREE.Vector3(x * w + 7, y * h, z * d - 4)),
+      ),
+    );
+  for (const points of [box(94, 5, 80), box(10, 28, 9), box(30, 2, 60)])
+    for (const preset of CAMERA_PRESETS)
+      for (const aspect of [0.46, 1, 1.78]) {
+        const free = { width: 0.7, height: 0.6 };
+        const fov = 28;
+        const { target, distance } = fitView(points, preset.direction, fov, aspect, free);
+        const camera = new THREE.PerspectiveCamera(fov, aspect, 0.1, 5000);
+        camera.position.copy(target).addScaledVector(preset.direction, distance);
+        camera.lookAt(target);
+        camera.updateMatrixWorld();
+        let reach = 0;
+        for (const p of points) {
+          const n = p.clone().project(camera);
+          assert.ok(Math.abs(n.x) <= free.width + 1e-6, `${preset.id} x ${n.x}`);
+          assert.ok(Math.abs(n.y) <= free.height + 1e-6, `${preset.id} y ${n.y}`);
+          reach = Math.max(reach, Math.abs(n.x) / free.width, Math.abs(n.y) / free.height);
+        }
+        assert.ok(reach > 0.999, `${preset.id} at ${aspect} leaves the stage empty: ${reach}`);
+      }
 });
