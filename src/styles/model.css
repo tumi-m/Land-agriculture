@@ -35,6 +35,7 @@
   will-change: transform;
 }
 .anatomy-label {
+  touch-action: none;
   display: grid;
   align-content: end;
   justify-items: center;

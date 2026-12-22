@@ -1140,6 +1140,36 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     canvas.addEventListener("pointerleave", leave);
     canvas.addEventListener("wheel", wheel, { passive: true });
 
+    // Names lie over the land. A tap on one is a choice, but a drag or a
+    // scroll that starts there is meant for the land underneath.
+    const stage = el.parentElement ?? el;
+    const onName = (e: Event) => (e.target as Element).closest?.(".anatomy-label");
+    let grabbed: PointerEvent | null = null;
+    const nameDown = (e: PointerEvent) => {
+      if (onName(e)) grabbed = e;
+    };
+    const nameMove = (e: PointerEvent) => {
+      if (!grabbed || e.pointerId !== grabbed.pointerId) return;
+      const from = grabbed;
+      if (isTap({ x: from.clientX, y: from.clientY }, { x: e.clientX, y: e.clientY })) return;
+      grabbed = null;
+      // The canvas takes hold of the pointer, so letting go chooses nothing.
+      canvas.dispatchEvent(new PointerEvent("pointerdown", from));
+    };
+    const nameUp = () => {
+      grabbed = null;
+    };
+    const nameWheel = (e: WheelEvent) => {
+      if (!onName(e)) return;
+      e.preventDefault();
+      canvas.dispatchEvent(new WheelEvent("wheel", e));
+    };
+    stage.addEventListener("pointerdown", nameDown);
+    stage.addEventListener("pointermove", nameMove);
+    stage.addEventListener("pointerup", nameUp);
+    stage.addEventListener("pointercancel", nameUp);
+    stage.addEventListener("wheel", nameWheel, { passive: false });
+
     const offset = () => camera.position.clone().sub(controls.target);
     handles.current = {
       frame,
@@ -1188,6 +1218,11 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       canvas.removeEventListener("pointercancel", leave);
       canvas.removeEventListener("pointerleave", leave);
       canvas.removeEventListener("wheel", wheel);
+      stage.removeEventListener("pointerdown", nameDown);
+      stage.removeEventListener("pointermove", nameMove);
+      stage.removeEventListener("pointerup", nameUp);
+      stage.removeEventListener("pointercancel", nameUp);
+      stage.removeEventListener("wheel", nameWheel);
       normals?.dispose();
       engine.dispose();
       core.current = null;

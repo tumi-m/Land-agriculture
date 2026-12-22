@@ -294,3 +294,36 @@ test("opening a province drapes the slices with the measured rasters, and says w
   await expect(footnote).toContainText("slab thickness is not soil depth");
   expect(glErrors).toEqual([]);
 });
+
+test("a drag or a scroll that starts on a name moves the land, and chooses nothing", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await settled(page);
+  const name = page.locator(".anatomy-label", { hasText: "Northern Cape" });
+  const middle = async () => {
+    const box = (await name.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const before = await middle();
+  await page.mouse.move(before.x, before.y);
+  await page.mouse.down();
+  await page.mouse.move(before.x + 160, before.y, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => {
+      const now = await middle();
+      return Math.hypot(now.x - before.x, now.y - before.y);
+    })
+    .toBeGreaterThan(30);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("South Africa");
+
+  const size = async () => (await name.boundingBox())!.x;
+  await page.waitForTimeout(800);
+  const still = await size();
+  const at = await middle();
+  await page.mouse.move(at.x, at.y);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(async () => Math.abs((await size()) - still)).toBeGreaterThan(5);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("South Africa");
+});
