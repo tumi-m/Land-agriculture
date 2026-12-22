@@ -17,11 +17,13 @@ export default function StageTitle({
   onOpenPanel,
   onSearch,
   onFilm,
+  onStories,
 }: {
   panelOpen: boolean;
   onOpenPanel: () => void;
   onSearch: () => void;
   onFilm: () => void;
+  onStories: () => void;
 }) {
   const { province, district, name, notices } = usePlace();
   const selectProvince = useExplorer((s) => s.selectProvince);
@@ -53,7 +55,11 @@ export default function StageTitle({
           ? "Four layers of the same ground. Choose one to read it."
           : province
             ? `${count} districts. Choose one to open its layers.`
-            : "Nine provinces, 52 districts. Choose a province to lift it out."}
+            : (
+              <>
+                <span className="wide-words">Nine provinces, 52 districts. </span>Choose a province to lift it out.
+              </>
+            )}
       </p>
       {!province && (
         <button type="button" className="stage-search" aria-haspopup="dialog" onClick={onSearch}>
@@ -79,6 +85,11 @@ export default function StageTitle({
             <button type="button" className="btn" aria-haspopup="dialog" onClick={onFilm}>
               <IconPlay />
               Watch the film
+            </button>
+          )}
+          {!province && (
+            <button type="button" className="btn stage-stories" aria-controls="place-panel" onClick={onStories}>
+              Follow a story
             </button>
           )}
         </div>

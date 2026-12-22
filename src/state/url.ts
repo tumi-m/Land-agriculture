@@ -11,6 +11,7 @@
  *   ?at=point:30.35210,-23.83910
  *   ?at=photo:<uuid>
  *   ?view=land   ?depth=0.72   ?layers=landcover,rain   ?cam=lng,lat,zoom,brg,pitch
+ *   ?story=rain:3   (a guided story, at its third stop; model only)
  *   ?metric=released   (accepted on read, maps onto ?view=land; see below)
  *
  * Old links keep working: `?province=LP` becomes a province selection, and
@@ -46,6 +47,7 @@ export interface UrlState {
   depth: number | null;
   layers: string[];
   camera: CameraPose | null;
+  story: ExplorerState["story"];
 }
 
 function samePoint(a: Selection, b: Selection): boolean {
@@ -219,12 +221,19 @@ function round(value: number): string {
   return String(Math.round(value * 100) / 100);
 }
 
+/** Which story and stop; whether there is such a story is for its teller to say. */
+export function decodeStory(value: string | null): ExplorerState["story"] {
+  const match = /^([a-z-]+)(?::([1-9]\d?))?$/.exec(value ?? "");
+  return match ? { id: match[1], step: Number(match[2] ?? 1) - 1 } : null;
+}
+
 /** The store fields a URL round-trips. */
 export type UrlFields = Pick<ExplorerState, "view" | "metric"> & {
   at: Selection;
   depth?: number | null;
   layers?: string[];
   camera?: CameraPose | null;
+  story?: ExplorerState["story"];
 };
 
 /** Reads the explorer state carried in a location search string. */
@@ -246,6 +255,7 @@ export function readUrlState(search: string): UrlState {
     depth: decodeDepth(params.get("depth")),
     layers: decodeLayers(params.get("layers")),
     camera: decodeCamera(params.get("cam")),
+    story: decodeView(params.get("view")) === "model" ? decodeStory(params.get("story")) : null,
   };
 }
 
@@ -266,6 +276,7 @@ export function writeUrlState(state: UrlFields): string {
   if (layers) params.set("layers", layers);
   const camera = state.view === "land" ? encodeCamera(state.camera ?? null) : null;
   if (camera) params.set("cam", camera);
+  if (state.story && state.view === "model") params.set("story", `${state.story.id}:${state.story.step + 1}`);
   const query = params.toString();
   return query ? `?${query}` : "";
 }
@@ -279,6 +290,7 @@ export const URL_KEYS = [
   "depth",
   "layers",
   "cam",
+  "story",
 ] as const;
 
 /**
@@ -321,7 +333,8 @@ export function isNavigation(
   if (!previous) return false;
   return (
     encodeAt(placeOf(previous.at)) !== encodeAt(placeOf(next.at)) ||
-    previous.view !== next.view
+    previous.view !== next.view ||
+    previous.story?.id !== next.story?.id
   );
 }
 

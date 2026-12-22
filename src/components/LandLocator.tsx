@@ -85,10 +85,12 @@ export default function LandLocator({ initial }: { initial: Dataset }) {
   const metric = useExplorer((s) => s.metric);
   const depth = useExplorer((s) => s.depth);
   const camera = useExplorer((s) => s.camera);
+  const story = useExplorer((s) => s.story);
   const {
     setDepth,
     setCamera,
     setView,
+    setStory,
     setMetric,
     selectProvince,
     selectDistrict,
@@ -224,12 +226,14 @@ export default function LandLocator({ initial }: { initial: Dataset }) {
       metric: urlMetric,
       depth: urlDepth,
       camera: urlCamera,
+      story: urlStory,
     } = readUrlState(window.location.search);
     if (at.kind !== "country") applySelection(at);
     if (urlView !== "model") setView(urlView);
     if (urlMetric !== "advertised") setMetric(urlMetric);
     if (urlDepth !== null) setDepth(urlDepth);
     if (urlCamera) setCamera(urlCamera);
+    if (urlStory) setStory(urlStory);
     setUrlReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- hydrate once
   }, []);
@@ -238,8 +242,8 @@ export default function LandLocator({ initial }: { initial: Dataset }) {
     if (!urlReady) return;
     const handle = window.setTimeout(() => {
       // mergeUrlSearch keeps every parameter the app does not own — a
-      // campaign tag, a referrer — and replaces only its own seven keys.
-      const next: UrlFields = { at: selection, view, metric, depth, camera };
+      // campaign tag, a referrer — and replaces only its own keys.
+      const next: UrlFields = { at: selection, view, metric, depth, camera, story };
       const search = mergeUrlSearch(window.location.search, next);
       const url = `${window.location.pathname}${search}`;
       // A new place gets its own entry so Back returns to the last one
@@ -253,7 +257,7 @@ export default function LandLocator({ initial }: { initial: Dataset }) {
       written.current = next;
     }, 200);
     return () => window.clearTimeout(handle);
-  }, [selection, view, metric, depth, camera, urlReady]);
+  }, [selection, view, metric, depth, camera, story, urlReady]);
 
   // Back and Forward. The writer replaces the current entry rather than
   // pushing one, so this applies entries the browser restores from elsewhere
@@ -271,15 +275,17 @@ export default function LandLocator({ initial }: { initial: Dataset }) {
         metric: state.metric,
         depth: state.depth,
         camera: state.camera,
+        story: state.story,
       };
       applySelection(state.at);
       setView(state.view);
+      setStory(state.story);
       setMetric(state.metric);
       setDepth(state.depth ?? 0);
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [urlReady, applySelection, setView, setMetric, setDepth]);
+  }, [urlReady, applySelection, setView, setStory, setMetric, setDepth]);
 
   // Search: "/" opens it from anywhere but a text field, as on most sites.
   const [searchOpen, setSearchOpen] = useState(false);

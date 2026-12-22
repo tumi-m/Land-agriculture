@@ -19,6 +19,7 @@ export default function Panel({
   closeLabel,
   onClose,
   className,
+  foot,
   children,
 }: {
   id: string;
@@ -30,6 +31,8 @@ export default function Panel({
   closeLabel: string;
   onClose: () => void;
   className?: string;
+  /** Controls that stay in reach under whatever is being read. */
+  foot?: ReactNode;
   children: ReactNode;
 }) {
   const [tall, setTall] = useState(false);
@@ -64,6 +67,7 @@ export default function Panel({
         </button>
       </div>
       <div className="panel-body">{children}</div>
+      {foot && <div className="panel-foot">{foot}</div>}
     </aside>
   );
 }

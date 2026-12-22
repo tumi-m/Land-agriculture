@@ -75,7 +75,86 @@
   margin-top: 0.4rem;
 }
 
+.panel-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 1.6rem 1rem 1.1rem;
+  border-top: 1px solid rgb(var(--rule));
+}
+
+/* --- A guided story ---------------------------------------------------------- */
+/* One height for every stop, so the way on never moves from under a thumb. */
+.anatomy-stage .panel.story {
+  height: 35rem;
+}
+.story .panel-foot p {
+  flex: 1;
+  font-size: var(--t-small);
+  color: rgb(var(--muted));
+}
+.story-say {
+  font-size: var(--t-lead);
+  line-height: 1.45;
+}
+.story-stop > * + * {
+  margin-top: 1rem;
+}
+.story-figure {
+  color: rgb(var(--muted));
+}
+.story-figure strong {
+  display: block;
+  font-family: var(--letter);
+  font-size: var(--t-h2);
+  line-height: 1.1;
+  color: rgb(var(--ink));
+}
+.story-bars figcaption {
+  font-size: var(--t-small);
+  color: rgb(var(--muted));
+}
+.story-bars li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 1rem;
+  padding: 0.3rem 0;
+  font-size: var(--t-small);
+}
+.story-bars i {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: calc(var(--share) * 100%);
+  min-width: 3px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--bar);
+}
+.story-bars li[aria-current] {
+  font-weight: 700;
+}
+.story-bars .is-other i {
+  background: rgb(var(--rule));
+}
+.story-row span {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.5rem 0;
+}
+
 @media (max-width: 900px) {
+  .anatomy-stage .panel.story {
+    height: 50%;
+  }
+  .anatomy-stage .panel.story.is-tall {
+    height: 100%;
+  }
+  .panel-foot {
+    padding: 0.4rem var(--gutter) 0.6rem 0.4rem;
+  }
+  .story-say {
+    font-size: var(--t-body);
+  }
   .panel {
     inset: auto 0 0;
     width: auto;

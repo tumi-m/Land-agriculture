@@ -26,6 +26,8 @@ import FilmDialog from "./FilmDialog";
 import Locator from "./Locator";
 import ModelDock from "./ModelDock";
 import StageTitle from "./StageTitle";
+import StoryPlayer, { StoryList } from "./StoryPlayer";
+import { useStory } from "./useStory";
 import { usePlace } from "./usePlace";
 import { SEA_NAMES, useModelScene } from "./useModelScene";
 import { canRecordClips, recordOrbit } from "@/scene/clip";
@@ -86,10 +88,15 @@ export default function ModelView({
   const peel = useExplorer((s) => s.peel);
   const isolate = useExplorer((s) => s.isolate);
   const cameraPreset = useExplorer((s) => s.cameraPreset);
-  const { setHidden, setIsolate, selectProvince, selectDistrict, selectLayer } =
+  const { setHidden, setIsolate, setStory, selectProvince, selectDistrict, selectLayer } =
     useExplorer.getState();
 
   const [panelOpen, setPanelOpen] = useState(() => !!districtId || (!!province && wideScreen()));
+  const told = useStory();
+  /** The list of stories is open. */
+  const [choosing, setChoosing] = useState(false);
+  /** Something is being read beside the land. */
+  const reading = panelOpen || choosing || !!told;
   // A first visit: the dock says what the slider does. Once anything has
   // been opened or moved, never again.
   const [film, setFilm] = useState(false);
@@ -133,6 +140,7 @@ export default function ModelView({
   useEffect(() => {
     if (placeWas.current === place) return;
     placeWas.current = place;
+    setChoosing(false);
     setPanelOpen(!!districtId || (!!province && wideScreen()));
   }, [place, province, districtId]);
 
@@ -170,6 +178,8 @@ export default function ModelView({
 
   const closePanel = () => {
     setPanelOpen(false);
+    setChoosing(false);
+    setStory(null);
     // The button that opens it again has just appeared; hand focus to it.
     requestAnimationFrame(() =>
       stageHost.current?.parentElement
@@ -178,7 +188,7 @@ export default function ModelView({
     );
   };
   useEffect(() => {
-    if (!panelOpen) return;
+    if (!reading) return;
     const close = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.stopImmediatePropagation();
@@ -187,7 +197,7 @@ export default function ModelView({
     window.addEventListener("keydown", close, true);
     return () => window.removeEventListener("keydown", close, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- closePanel only reads refs
-  }, [panelOpen]);
+  }, [reading]);
 
   // An open panel claims part of the stage: frame the model in what is left.
   const { reframe } = scene;
@@ -195,7 +205,7 @@ export default function ModelView({
   framed.current = reframe;
   useEffect(() => {
     framed.current();
-  }, [panelOpen]);
+  }, [reading]);
 
   const STEP = Math.PI / 12;
   const onStageKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -284,7 +294,7 @@ export default function ModelView({
 
   return (
     <div
-      className={cx("anatomy-stage", panelOpen && "has-panel")}
+      className={cx("anatomy-stage", reading && "has-panel")}
       data-camera={cameraPreset ?? "free"}
       data-shown={shown}
       data-settled={settled}
@@ -402,10 +412,11 @@ export default function ModelView({
       )}
 
       <StageTitle
-        panelOpen={panelOpen}
+        panelOpen={reading}
         onOpenPanel={() => setPanelOpen(true)}
         onSearch={onSearch}
         onFilm={() => setFilm(true)}
+        onStories={() => setChoosing(true)}
       />
       {film && <FilmDialog onClose={() => setFilm(false)} />}
 
@@ -479,7 +490,26 @@ export default function ModelView({
         </ModelDock>
       )}
 
-      {panelOpen &&
+      {told ? (
+        <StoryPlayer
+          {...told}
+          onStep={(step) => setStory({ id: told.story.id, step })}
+          onMore={() => {
+            setStory(null);
+            setChoosing(true);
+          }}
+          onClose={closePanel}
+        />
+      ) : choosing ? (
+        <StoryList
+          onStart={(id) => {
+            setChoosing(false);
+            setStory({ id, step: 0 });
+          }}
+          onClose={closePanel}
+        />
+      ) : (
+        panelOpen &&
         (district && province ? (
           <Panel
             key="district"
@@ -555,7 +585,8 @@ export default function ModelView({
           >
             <GovernmentNotices notices={notices} onSelect={onNotice} />
           </Panel>
-        ))}
+        ))
+      )}
     </div>
   );
 }

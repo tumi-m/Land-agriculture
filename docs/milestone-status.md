@@ -187,6 +187,7 @@ order; M2.3 and M2.4 also wait on M2.1's `pieces.ts` edits.
 | M0, M1.1–M1.3 | committed |
 | M2.3, M2.4 (layers panel, lenses), M2.5 (cadastral match), M3.1–M3.4, M4.2–M4.5 | open |
 | M4.1 | landed 22 Dec 2026 |
+| M4.4 | landed 22 Dec 2026 |
 | M3.5 | landed 22 Dec 2026 |
 | M3.6 | height, slope, facing, soil, cover and distance to water and power landed 22 Dec 2026; frost and heat months open |
 | M2.2 | committed |
@@ -1164,3 +1165,15 @@ page and white paper plates for what is written about it.
 - Not checked against the live water and power services, which could not be
   reached while this was built; tested on stand-in replies of the same shape.
 - Open in M3.6: frost and heat months, which need more from NASA POWER.
+
+## Landed 22 Dec 2026 — guided stories (M4.4)
+
+- "Follow a story" on the first screen of the model opens three short walks:
+  what the rain decides, the Northern Cape's 15 adverts, and where the 2020
+  hectares went. Each stop moves the land and says one thing, with its source.
+- Every figure is counted from the app's own records on each build
+  (`src/content/stories.ts`), so it is code and not the JSON the plan named.
+- The reader sets the pace; nothing plays by itself. `?story=rain:4` opens a
+  story at a stop, Back walks it backwards, and going elsewhere ends it.
+- The plan's "Rivers and irrigation" became the rain story: the river and
+  irrigation records here are too thin to carry seven stops.

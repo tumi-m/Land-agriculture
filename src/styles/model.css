@@ -617,7 +617,8 @@
     margin-top: 0.25rem;
     font-size: var(--t-body);
   }
-  .stage-search {
+  .stage-search,
+  .stage-say .wide-words {
     display: none;
   }
   .anatomy-stage .panel:not(.is-tall) {

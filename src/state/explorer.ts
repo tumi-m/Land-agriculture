@@ -71,6 +71,8 @@ export interface ExplorerState {
   layers: Set<string>;
   /** The land camera's last shareable pose; not written for the model. */
   camera: CameraPose | null;
+  /** The guided story being told, and the stop it is at, counted from 0. */
+  story: { id: string; step: number } | null;
   sheet: SheetName;
   sheetSnap: SheetSnap;
   openIds: Set<string>;
@@ -86,6 +88,7 @@ export interface ExplorerState {
   /** One level out, the same thing Escape does. */
   back: () => void;
   setView: (view: ViewName) => void;
+  setStory: (story: ExplorerState["story"]) => void;
   setDepth: (depth: number) => void;
   setPeel: (peel: number) => void;
   setHidden: (hidden: Set<string>) => void;
@@ -147,6 +150,7 @@ export const useExplorer = create<ExplorerState>((set) => ({
   hidden: new Set<string>(),
   layers: initialLayers,
   camera: null,
+  story: null,
   sheet: "none",
   sheetSnap: "half",
   openIds: new Set<string>(),
@@ -191,7 +195,9 @@ export const useExplorer = create<ExplorerState>((set) => ({
         : { selection: { kind: "country" }, sheet: "none" },
     ),
   back: () => set((state) => ({ selection: parentOf(state.selection) })),
-  setView: (view) => set({ view, sheet: "none" }),
+  // Stories are told on the model; going to the land leaves them.
+  setView: (view) => set(view === "model" ? { view, sheet: "none" } : { view, sheet: "none", story: null }),
+  setStory: (story) => set({ story }),
   setDepth: (depth) => set({ depth }),
   setPeel: (peel) => set({ peel }),
   setHidden: (hidden) => set({ hidden }),
