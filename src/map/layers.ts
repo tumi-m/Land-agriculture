@@ -372,6 +372,54 @@ export const LOCAL_INFRASTRUCTURE_DEFS: LayerDef[] = [
   },
 ];
 
+/** What the reader is measuring; on the map only while they are. */
+export const MEASURE_DEF: LayerDef = {
+  id: "measure",
+  group: "land",
+  label: "Your measurement",
+  description: "The line or field you are measuring. It stays on this device.",
+  sources: { measure: { type: "geojson", data: { type: "FeatureCollection", features: [] } } },
+  layers: [
+    {
+      id: "measure-fill",
+      type: "fill",
+      source: "measure",
+      filter: ["==", ["geometry-type"], "Polygon"],
+      paint: { "fill-color": ATLAS.measure, "fill-opacity": 0.24 },
+    },
+    {
+      id: "measure-edge",
+      type: "line",
+      source: "measure",
+      filter: ["==", ["geometry-type"], "LineString"],
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": ATLAS.measureEdge, "line-width": 7 },
+    },
+    {
+      id: "measure-line",
+      type: "line",
+      source: "measure",
+      filter: ["==", ["geometry-type"], "LineString"],
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": ATLAS.measure, "line-width": 3 },
+    },
+    {
+      id: "measure-points",
+      type: "circle",
+      source: "measure",
+      filter: ["==", ["geometry-type"], "Point"],
+      paint: {
+        "circle-radius": ["case", ["has", "here"], 8, 5.5],
+        "circle-color": ["case", ["has", "here"], ATLAS.measureEdge, ATLAS.measure],
+        "circle-stroke-color": ["case", ["has", "here"], ATLAS.measure, ATLAS.measureEdge],
+        "circle-stroke-width": ["case", ["has", "here"], 3, 2.5],
+      },
+    },
+  ],
+  defaultOn: false,
+  attribution: { text: "Drawn by the reader", url: "", licence: "Not published", date: "now" },
+};
+
 /**
  * Adds defs that are not part of the base registry, in the order given.
  *

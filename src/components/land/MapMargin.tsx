@@ -6,7 +6,7 @@ import { AERIAL_CATALOGUE } from "@/lib/aerial";
 import { group } from "@/lib/format";
 import { INFRASTRUCTURE } from "@/lib/infrastructure";
 import { TERRAIN_EXAGGERATION } from "@/lib/terrain";
-import { heightAt, type TapMode } from "./useTerrainMap";
+import { heightAt, watchHeights, type TapMode } from "./useTerrainMap";
 
 const EARTH_METRES = 40_075_016.686;
 /** MapLibre's world is 512 px wide at zoom 0. */
@@ -89,17 +89,11 @@ export default function MapMargin({
     scale();
     instance.on("zoom", scale);
     instance.on("moveend", scale);
-    instance.on("idle", height);
-    // The map is not idle while any imagery is still on its way.
-    const heights = (event: { sourceId?: string }) => {
-      if (event.sourceId === "elevation" && instance.isSourceLoaded("elevation")) height();
-    };
-    instance.on("sourcedata", heights);
+    const unwatch = watchHeights(instance, height);
     return () => {
       instance.off("zoom", scale);
       instance.off("moveend", scale);
-      instance.off("idle", height);
-      instance.off("sourcedata", heights);
+      unwatch();
     };
   }, [map, loaded, flat]);
 

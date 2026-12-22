@@ -6,6 +6,7 @@ import {
   IconReframe,
   IconRotateLeft,
   IconRotateRight,
+  IconRuler,
 } from "@/components/ui/icons";
 
 /** The map's one column of controls, docked to the edge beside the panel. */
@@ -13,20 +14,24 @@ export default function MapTools({
   disabled,
   flat,
   layersOpen,
+  measuring,
   onZoom,
   onRotate,
   onFlat,
   onReframe,
   onLayers,
+  onMeasure,
 }: {
   disabled: boolean;
   flat: boolean;
   layersOpen: boolean;
+  measuring: boolean;
   onZoom: (by: 1 | -1) => void;
   onRotate: (degrees: number) => void;
   onFlat: () => void;
   onReframe: () => void;
   onLayers: () => void;
+  onMeasure: () => void;
 }) {
   const tool = (label: string, act: () => void, icon: ReactNode, className = "") => (
     <button
@@ -58,6 +63,18 @@ export default function MapTools({
         </button>
         {tool("Reset regional view", onReframe, <IconReframe />)}
       </div>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Measure"
+        title="Measure a line or a field"
+        disabled={disabled}
+        aria-expanded={measuring}
+        aria-controls="measure-panel"
+        onClick={onMeasure}
+      >
+        <IconRuler />
+      </button>
       <button
         type="button"
         className="icon-button terrain-layers-toggle"

@@ -234,6 +234,48 @@ test("a district tap inside a province selects the district", async ({ page }) =
   );
 });
 
+test("measuring takes the taps, reads the slope and gives the land back", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLand(page, "/?view=land&at=province:LP");
+  await waitForVectorFeatures(page, ["provinces", "districts"]);
+  await page.getByRole("button", { name: "Measure", exact: true }).click();
+  const panel = page.getByRole("complementary", { name: "Measure" });
+  await expect(panel).toContainText("Tap where the line starts.");
+
+  for (const [x, y] of [
+    [560, 420],
+    [760, 380],
+    [800, 560],
+  ])
+    await page.mouse.click(x, y);
+  await expect(panel.locator(".measure-figure")).toHaveText(/^\d[\d\u202f.]* km$/);
+  // A tap on the land is a point of the line, not a new place.
+  expect(await atKind(page)).toBe("province");
+
+  // Walking the line says how far along and how high.
+  const walk = panel.getByRole("slider", { name: "Walk along the line" });
+  await expect(walk).toBeVisible({ timeout: 30_000 });
+  await walk.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(walk).toHaveAttribute("aria-valuetext", /along, [\d\u202f]+ m high$/);
+
+  // The same points as a field hold an area, and fewer than three do not.
+  await panel.getByRole("button", { name: "A field" }).click();
+  await expect(panel.locator(".measure-figure")).toHaveText(/ ha$/);
+  await panel.getByRole("button", { name: "Take back a point" }).click();
+  await expect(panel.locator(".measure-figure")).toHaveCount(0);
+
+  // The keyboard adds a point without a pointer.
+  await panel.getByRole("button", { name: "Add the middle of the map" }).press("Enter");
+  await expect(panel.locator(".measure-figure")).toHaveText(/ ha$/);
+
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  expect(await atKind(page)).toBe("province");
+});
+
 test("a basemap that fails mid-session says so and keeps the land", async ({
   page,
 }) => {

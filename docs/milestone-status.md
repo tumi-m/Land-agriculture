@@ -185,7 +185,9 @@ order; M2.3 and M2.4 also wait on M2.1's `pieces.ts` edits.
 | Phase | State |
 |---|---|
 | M0, M1.1–M1.3 | committed |
-| M2.3, M2.4 (layers panel, lenses), M2.5 (cadastral match), M3, M4 | open |
+| M2.3, M2.4 (layers panel, lenses), M2.5 (cadastral match), M3.1–M3.4, M4 | open |
+| M3.5 | landed 22 Dec 2026 |
+| M3.6 | height, slope and facing landed 22 Dec 2026; the rest open |
 | M2.2 | committed |
 | M5.0–M5.2 | committed (`b48b3be`) |
 | M5.3 | committed |
@@ -1067,3 +1069,27 @@ page and white paper plates for what is written about it.
   Lesotho already was (`scripts/data/bake-eswatini.mjs`, Natural Earth 1:50m).
 - The cut sides of the land are shaded round their corners, so a coast reads
   as one bank and not as a row of flat strips.
+
+## Landed 22 Dec 2026 — measuring, and the lie of the land (M3.5, part of M3.6)
+
+- **Measure** is a tool on the Land view. Tap out a line for its length and a
+  profile of the ground, or a field for its hectares. While it is open a tap
+  adds a point and nothing else. `src/lib/measure.ts`, `MeasurePanel.tsx`,
+  `ProfileChart.tsx`.
+- Heights come from the tiles the map holds, sampled no finer than they are,
+  and the card says how far apart they are. Where a tile is missing the whole
+  line is read from the 2.3 km grid instead, and the card says that.
+- **The lie of the land**: the card for a spot gives its height, how steep it
+  is and which way it faces, however the spot was chosen. A farm opened from
+  its advert or a shared link used to have no height at all. `src/lib/lie.ts`.
+- Heights no longer wait for the satellite picture to finish loading.
+- `tests/contrast.test.ts` holds every pair of text and ground in the tokens
+  to WCAG AA, by day and by night (the contrast part of M4.5).
+
+**Open**
+
+- M3.5: "use as photo location" waits for the photo work.
+- M3.6: frost and heat months, regional soil at a point, and the distance to
+  the nearest mapped river, dam or line.
+- M3.4 needs the field names of the CSG cadastre service, which was not
+  reachable where this was built. They are not guessed.

@@ -8,6 +8,8 @@ import { parcelBounds, parcelFor } from "@/lib/cadastre";
 import { noticeInDistrict } from "@/lib/exploded-map";
 import { DISTRICTS } from "@/lib/geo";
 import type { MapInspection } from "@/lib/map-selection";
+import { CLOSE_ENOUGH, lieOf, squareRound, type GroundReading } from "@/lib/lie";
+import { heightSpacing } from "@/lib/measure";
 import { MAPLIBRE_WORKER_URL } from "@/lib/maplibre-worker";
 import { TERRAIN_EXAGGERATION, districtBounds, groundElevation } from "@/lib/terrain";
 import { terrainBudget, type TerrainQuality } from "@/lib/terrain-quality";
@@ -28,8 +30,8 @@ import { markMap, type MarkActions, type MarkPlace } from "./mapMarks";
  */
 const SLOW_IMAGERY_MS = 8000;
 
-/** What a tap on the land does: read that spot, or choose its district. */
-export type TapMode = "spot" | "district";
+/** What a tap on the land does: read that spot, choose its district, or measure. */
+export type TapMode = "spot" | "district" | "measure";
 
 export interface TerrainMapInput extends MarkPlace, MarkActions {
   inspection: MapInspection | null;
@@ -37,6 +39,8 @@ export interface TerrainMapInput extends MarkPlace, MarkActions {
   /** Seen from straight above, with the terrain off. */
   flat: boolean;
   onInspect: (point: MapInspection) => void;
+  /** The ground at the chosen spot, said again as finer heights arrive. */
+  onGround: (ground: GroundReading) => void;
   onCamera: (pose: CameraPose) => void;
   initialCamera: CameraPose | null;
 }
@@ -62,9 +66,35 @@ let spentPose: CameraPose | null = null;
  * elevation tile for, and a depth for the sea floor; neither is a height
  * of land, so both read as unknown.
  */
-export function heightAt(map: maplibregl.Map, at: maplibregl.LngLat): number | null {
+export function heightAt(map: maplibregl.Map, at: maplibregl.LngLatLike): number | null {
+  return groundElevation(drawnHeight(map, at));
+}
+
+/** The same, not rounded: a slope taken from whole metres comes out in steps. */
+export function exactHeightAt(map: maplibregl.Map, at: maplibregl.LngLatLike): number | null {
+  const drawn = drawnHeight(map, at);
+  return drawn === null ? null : drawn / TERRAIN_EXAGGERATION;
+}
+
+/**
+ * Calls `read` whenever the map may hold new heights. The map is not idle
+ * while any imagery is still on its way, and heights need not wait for that.
+ */
+export function watchHeights(map: maplibregl.Map, read: () => void): () => void {
+  const arrived = (event: { sourceId?: string }) => {
+    if (event.sourceId === "elevation" && map.isSourceLoaded("elevation")) read();
+  };
+  map.on("idle", read);
+  map.on("sourcedata", arrived);
+  return () => {
+    map.off("idle", read);
+    map.off("sourcedata", arrived);
+  };
+}
+
+function drawnHeight(map: maplibregl.Map, at: maplibregl.LngLatLike): number | null {
   const drawn = map.queryTerrainElevation(at);
-  return groundElevation(drawn && drawn > 0 ? drawn : null);
+  return drawn && drawn > 0 ? drawn : null;
 }
 
 /** The part of the map that no plate, sheet or strip lies over. */
@@ -285,6 +315,8 @@ export function useTerrainMap(
       floodCoast(instance);
       chart(document.documentElement.classList.contains("dark") ? "dark" : "light");
       instance.on("click", (event) => {
+        // The measuring panel takes the taps while it is open.
+        if (latest.current.tap === "measure") return;
         // The infrastructure layer answers its own taps.
         if (infrastructureHit(instance, event.point)) return;
         const hit = (layer: string) =>
@@ -387,6 +419,31 @@ export function useTerrainMap(
     if (placed.current) frame();
     placed.current = true;
   }, [loaded, province, district, notice, frame]);
+
+  // The chosen spot's height and slope, however it was chosen. The map goes
+  // idle after every redraw, so only a changed answer is passed on.
+  useEffect(() => {
+    const instance = map.current;
+    if (!loaded || !instance || !inspection) return;
+    const at = inspection.coordinates;
+    let said = "";
+    const read = () => {
+      if (!instance.getTerrain()) return;
+      const height = heightAt(instance, at);
+      if (height === null) return;
+      const spacing = heightSpacing(instance.getZoom(), at[1]);
+      const lie =
+        spacing > CLOSE_ENOUGH
+          ? null
+          : lieOf(squareRound(at, spacing).map((p) => exactHeightAt(instance, p)), spacing);
+      const now = `${height} ${lie?.slope.toFixed(1)} ${lie?.faces} ${lie && Math.round(lie.spacing)}`;
+      if (now === said) return;
+      said = now;
+      latest.current.onGround({ at, elevation: height, lie });
+    };
+    read();
+    return watchHeights(instance, read);
+  }, [loaded, inspection, flat]);
 
   // The inspected spot carries its own mark, and is never left under a plate.
   useEffect(() => {

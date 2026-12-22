@@ -161,6 +161,13 @@ export const IconArrowRight = (p: IconProps) => (
   </Icon>
 );
 
+/** A ruler laid across: measuring. */
+export const IconRuler = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 16.5L16.5 3 21 7.5 7.5 21zM7 12.5l2 2M10 9.5l3 3M13 6.5l2 2" />
+  </Icon>
+);
+
 export const IconLayers = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 4l9 5-9 5-9-5zM3.5 13.5L12 18l8.5-4.5" />

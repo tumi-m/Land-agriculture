@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { GroundReading } from "@/lib/lie";
 import type { MapInspection } from "@/lib/map-selection";
 import type { CameraPose } from "@/state/explorer";
 import type { TerrainQuality } from "@/lib/terrain-quality";
@@ -9,6 +10,7 @@ import InfrastructureOverlay, { type InfrastructureFeature } from "./Infrastruct
 import LayersPanel from "./land/LayersPanel";
 import MapMargin, { LOCAL_ZOOM } from "./land/MapMargin";
 import MapTools from "./land/MapTools";
+import MeasurePanel from "./land/MeasurePanel";
 import type { MarkActions, MarkPlace } from "./land/mapMarks";
 import { startingQuality, stillness, useTerrainMap, type TapMode } from "./land/useTerrainMap";
 import { IconClose } from "./ui/icons";
@@ -24,6 +26,8 @@ const CLOSE_UP_ZOOM = 16;
 export default function AtlasMap({
   layersOpen,
   onLayers,
+  measuring,
+  onMeasure,
   onInfrastructure,
   onSources,
   onFallback,
@@ -33,12 +37,16 @@ export default function AtlasMap({
   MarkActions & {
     inspection: MapInspection | null;
     onInspect: (point: MapInspection) => void;
+    /** The height and slope of the inspected spot, once the map has them. */
+    onGround: (ground: GroundReading) => void;
     /** Reports the pose after every move, so a link can carry it. */
     onCamera: (pose: CameraPose) => void;
     /** The pose a shared link arrived with. */
     initialCamera: CameraPose | null;
     layersOpen: boolean;
     onLayers: (open: boolean) => void;
+    measuring: boolean;
+    onMeasure: (on: boolean) => void;
     /** A river, dam or line was tapped, or its layer was switched off. */
     onInfrastructure: (feature: InfrastructureFeature | null) => void;
     onSources: () => void;
@@ -50,7 +58,8 @@ export default function AtlasMap({
   const [quality, setQuality] = useState<TerrainQuality>(startingQuality);
   const [level, setLevel] = useState(false);
   const flat = level || quality === "economy";
-  const [tap, setTap] = useState<TapMode>("spot");
+  const [choice, setTap] = useState<TapMode>("spot");
+  const tap = measuring ? "measure" : choice;
   const [satellite, setSatellite] = useState(true);
   const [aerialAsked, setAerialAsked] = useState(false);
   const aerial = aerialAsked && satellite && quality !== "economy";
@@ -132,8 +141,12 @@ export default function AtlasMap({
     });
   };
 
+  const measures = useRef(measuring);
+  measures.current = measuring;
   const onSelect = useCallback(
-    (feature: InfrastructureFeature) => onInfrastructure(feature),
+    (feature: InfrastructureFeature) => {
+      if (!measures.current) onInfrastructure(feature);
+    },
     [onInfrastructure],
   );
 
@@ -193,13 +206,18 @@ export default function AtlasMap({
             onFlat={toggleFlat}
             onReframe={() => frame()}
             onLayers={() => onLayers(!layersOpen)}
+            measuring={measuring}
+            onMeasure={() => onMeasure(!measuring)}
           />
           <MapMargin
             map={map}
             loaded={loaded}
             flat={flat}
             tap={tap}
-            onTap={setTap}
+            onTap={(next) => {
+              setTap(next);
+              onMeasure(false);
+            }}
             status={status}
             aerial={aerial ? aerialState : "off"}
             satellite={satellite}
@@ -232,6 +250,12 @@ export default function AtlasMap({
           onQuality={setQuality}
           onClose={() => onLayers(false)}
         />
+      )}
+      {measuring && loaded && map.current && (
+        <>
+          <i className="measure-centre" aria-hidden="true" />
+          <MeasurePanel map={map.current} onClose={() => onMeasure(false)} />
+        </>
       )}
       {loaded && map.current && (
         <InfrastructureOverlay

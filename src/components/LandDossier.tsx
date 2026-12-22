@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { MapInspection } from "@/lib/map-selection";
 import type { Climate } from "@/lib/climate";
+import { sunSays, type GroundReading } from "@/lib/lie";
 import {
   NOTICE_CHECKED,
   noticeStatus,
@@ -14,6 +15,7 @@ import { cx, decimal, group, sastDateTime, shortDate } from "@/lib/format";
 import { IconArrowOut } from "@/components/ui/icons";
 import Panel from "@/components/ui/Panel";
 import { Segmented } from "@/components/ui/Segmented";
+import { SourceNote } from "@/components/ui/SourceNote";
 import FarmBudget from "./FarmBudget";
 
 type Tab = "overview" | "climate" | "budget";
@@ -30,10 +32,13 @@ const degrees = (value: number, positive: string, negative: string) =>
 export default function LandDossier({
   notice,
   point,
+  ground,
   onClose,
 }: {
   notice: FarmNotice | null;
   point: MapInspection | null;
+  /** What the map last said of a spot, which may still be the one before. */
+  ground: GroundReading | null;
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<Tab>(notice || !point ? "overview" : "climate");
@@ -75,7 +80,13 @@ export default function LandDossier({
       {tab === "climate" && (
         <>
           {point ? (
-            <ClimateProfile key={point.coordinates.join()} point={point} />
+            <>
+              <LieOfTheLand
+                elevation={point.elevation}
+                ground={ground?.at.join() === point.coordinates.join() ? ground : null}
+              />
+              <ClimateProfile key={point.coordinates.join()} point={point} />
+            </>
           ) : (
             <p className="care">
               This farm’s position is not known, so it has no climate figures. Tap the land to read
@@ -181,6 +192,51 @@ function Advert({ notice }: { notice: FarmNotice }) {
   );
 }
 
+/** How high the spot is, how steep, and which way it faces. */
+function LieOfTheLand({
+  elevation,
+  ground,
+}: {
+  elevation: number | null;
+  ground: GroundReading | null;
+}) {
+  const height = ground?.elevation ?? elevation;
+  const lie = ground?.lie;
+  return (
+    <section>
+      <h3>The lie of the land</h3>
+      <div className="dossier-stats">
+        <div>
+          <small>Above sea level</small>
+          <strong>{height === null ? "Not read yet" : `${group(height)} m`}</strong>
+        </div>
+        {lie && (
+          <div>
+            <small>{lie.faces ? `Falls to the ${lie.faces}` : "Nearly flat"}</small>
+            <strong>
+              {lie.faces ? `${lie.slope < 10 ? decimal(lie.slope, 1) : group(lie.slope)}%` : "Under 2%"}
+            </strong>
+          </div>
+        )}
+      </div>
+      {lie?.faces && (
+        <p>
+          That is about {group(lie.slope)} m down for every 100 m along. {sunSays(lie.faces)}
+        </p>
+      )}
+      {height !== null && !lie && <p className="adverts-note">Zoom in closer to read how steep it is.</p>}
+      {height !== null && (
+        <SourceNote
+          source="Heights: Mapzen, USGS and SRTM"
+          resolution={lie ? `one about every ${group(lie.spacing)} m` : undefined}
+          date="SRTM flown in 2000"
+          note={lie ? "Terraces, dongas and banks smaller than that do not show" : undefined}
+        />
+      )}
+    </section>
+  );
+}
+
 function ClimateProfile({ point }: { point: MapInspection }) {
   const [data, setData] = useState<Climate | null>(null);
   const [error, setError] = useState("");
@@ -205,11 +261,6 @@ function ClimateProfile({ point }: { point: MapInspection }) {
   return (
     <section>
       <h3>Rain and growing conditions</h3>
-      <p className="adverts-note">
-        {point.elevation === null
-          ? "Height of this spot: not recorded."
-          : `About ${group(point.elevation)} m above sea level (Mapzen, USGS, SRTM).`}
-      </p>
       {error ? (
         <div role="alert" className="land-retry">
           <p>{error}</p>

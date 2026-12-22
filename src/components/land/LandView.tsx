@@ -6,6 +6,7 @@ import { PROVINCES } from "@/content/provinces";
 import { LAYERS, SCENE } from "@/design/ramps";
 import { noticesForDistrict } from "@/lib/exploded-map";
 import { DISTRICTS_BY_PROVINCE, type DistrictShape } from "@/lib/geo";
+import type { GroundReading } from "@/lib/lie";
 import type { MapInspection } from "@/lib/map-selection";
 import type { Listing, ProvinceCode } from "@/lib/types";
 import { useExplorer, type CameraPose } from "@/state/explorer";
@@ -64,6 +65,8 @@ export default function LandView(props: LandViewProps) {
   const room = useSyncExternalStore(watchRoom, readRoom, (): Room => "two");
   const title = useRef<HTMLHeadingElement>(null);
   const [layersOpen, setLayersOpen] = useState(false);
+  const [measuring, setMeasuring] = useState(false);
+  const [ground, setGround] = useState<GroundReading | null>(null);
   const [feature, setFeature] = useState<InfrastructureFeature | null>(null);
   const [asked, setAsked] = useState<Asked>(null);
 
@@ -98,6 +101,7 @@ export default function LandView(props: LandViewProps) {
     if (placeWas.current === place) return;
     placeWas.current = place;
     setLayersOpen(false);
+    setMeasuring(false);
     setFeature(null);
     if (!pinned.current) setAsked(null);
     pinned.current = false;
@@ -112,6 +116,7 @@ export default function LandView(props: LandViewProps) {
       useExplorer.getState().selectDistrict(shape.province, shape.id);
       pinned.current = true;
       setLayersOpen(false);
+      setMeasuring(false);
       setAsked("adverts");
     },
     [onNotice, onProvince],
@@ -119,20 +124,23 @@ export default function LandView(props: LandViewProps) {
 
   const open = layersOpen
     ? "layers"
-    : feature
-      ? "feature"
-      : reading
-        ? "dossier"
-        : room === "sheet" && asked === "adverts"
-          ? "adverts"
-          : province && (room === "two" || asked === "province")
-            ? "province"
-            : null;
+    : measuring
+      ? "measure"
+      : feature
+        ? "feature"
+        : reading
+          ? "dossier"
+          : room === "sheet" && asked === "adverts"
+            ? "adverts"
+            : province && (room === "two" || asked === "province")
+              ? "province"
+              : null;
 
   const close = useCallback(() => {
     // Focus goes back to the place, not to the top of the page.
     requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
     if (open === "layers") setLayersOpen(false);
+    else if (open === "measure") setMeasuring(false);
     else if (open === "feature") setFeature(null);
     else if (open === "dossier") {
       if (province && district) onDistrict(district);
@@ -142,7 +150,9 @@ export default function LandView(props: LandViewProps) {
   }, [open, room, province, district, onDistrict, onProvince]);
 
   // What was opened over the place closes before Escape steps out of it.
-  const over = open === "layers" || open === "feature" || (open !== "dossier" && asked !== null && room !== "two");
+  const over =
+    open === "layers" || open === "measure" || open === "feature" ||
+    (open !== "dossier" && asked !== null && room !== "two");
   useEffect(() => {
     if (!over) return;
     const onKey = (event: KeyboardEvent) => {
@@ -156,11 +166,24 @@ export default function LandView(props: LandViewProps) {
 
   const showLayers = (on: boolean) => {
     setLayersOpen(on);
-    if (on) setFeature(null);
+    if (on) {
+      setFeature(null);
+      setMeasuring(false);
+    }
+  };
+  const showMeasure = (on: boolean) => {
+    setMeasuring(on);
+    if (on) {
+      setFeature(null);
+      setLayersOpen(false);
+    }
   };
   const showFeature = useCallback((next: InfrastructureFeature | null) => {
     setFeature(next);
-    if (next) setLayersOpen(false);
+    if (next) {
+      setLayersOpen(false);
+      setMeasuring(false);
+    }
   }, []);
 
   const districtName =
@@ -222,8 +245,11 @@ export default function LandView(props: LandViewProps) {
         onNotice={onNotice}
         onPin={onPin}
         onInspect={props.onInspect}
+        onGround={setGround}
         layersOpen={layersOpen}
         onLayers={showLayers}
+        measuring={measuring}
+        onMeasure={showMeasure}
         onInfrastructure={showFeature}
         onSources={props.onSources}
         onFallback={props.onFallback}
@@ -235,6 +261,7 @@ export default function LandView(props: LandViewProps) {
           key={notice?.id ?? "spot"}
           notice={notice}
           point={inspection}
+          ground={ground}
           onClose={close}
         />
       )}
