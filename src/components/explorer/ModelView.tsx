@@ -20,7 +20,9 @@ import { cx, shortDate } from "@/lib/format";
 import type { Listing, ProvinceCode } from "@/lib/types";
 import { useExplorer } from "@/state/explorer";
 import { MODEL_EXAGGERATION } from "@/scene/relief";
+import { SLABS } from "@/design/ramps";
 import DistrictLayerCard from "./DistrictLayerCard";
+import Locator from "./Locator";
 import ModelDock from "./ModelDock";
 import StageTitle from "./StageTitle";
 import { shortDistrict, usePlace } from "./usePlace";
@@ -335,6 +337,11 @@ export default function ModelView({
         </button>
       ))}
       <svg className="anatomy-leaders" aria-hidden="true">
+        <defs>
+          <marker id="leader-end" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse">
+            <circle cx="6" cy="6" r="4.5" />
+          </marker>
+        </defs>
         {LAND_LAYERS.map((l) => (
           <line
             key={l.id}
@@ -342,8 +349,7 @@ export default function ModelView({
               if (n) scene.leaders.current.set(l.id, n);
               else scene.leaders.current.delete(l.id);
             }}
-            stroke={l.colour}
-            strokeWidth="3"
+            markerEnd="url(#leader-end)"
             style={{ opacity: 0 }}
           />
         ))}
@@ -415,11 +421,12 @@ export default function ModelView({
             </ul>
           </>
         )}
+        {province && <Locator province={province} district={districtId} />}
         {province && !district && draped && (
           <ul className="land-key is-row" aria-label="The four layers, from the top down">
             {LAND_LAYERS.map((l) => (
               <li key={l.id}>
-                <i style={{ background: l.colour }} />
+                <i style={{ background: SLABS[l.id] }} />
                 {TAB_NAMES[l.id]}
               </li>
             ))}

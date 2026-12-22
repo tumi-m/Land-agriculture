@@ -5,7 +5,7 @@
  */
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { COUNTS, COVER, FEATURED_LAYERS, NOTICE_PINS, NOTICE_PLACEMENT, PROCESS, SOURCES } from "./data";
+import { COUNTS, COVER, FEATURED_LAYERS, LAST_CLOSED, NOTICE_PINS, NOTICE_PLACEMENT, PROCESS, SOURCES } from "./data";
 import { arrive, ease } from "./shot";
 import { PIN_FALL, PINS_START, SCENES, STAGE_START, STAGE_STEP, pinLands } from "./timeline";
 import { PALETTE } from "./theme";
@@ -112,10 +112,10 @@ export function LayerWords() {
     <AbsoluteFill>
       <Rise at={56} style={{ position: "absolute", left: LEFT, top: 92, width: 900 }}>
         <div style={{ ...display, fontSize: 92 }}>{FEATURED_LAYERS.name.replace(/ District$/, "")}</div>
-        <div style={{ ...lead, marginTop: 14 }}>One district of {COUNTS.districts}. Each opens into what is known about it.</div>
+        <div style={{ ...lead, marginTop: 14, width: 560 }}>One district of {COUNTS.districts}. Each opens into what is known about it.</div>
       </Rise>
-      <Rise at={150} style={{ position: "absolute", left: LEFT, bottom: 70, width: 620 }}>
-        <div style={note}>{FEATURED_LAYERS.note}</div>
+      <Rise at={150} style={{ position: "absolute", left: LEFT, bottom: 70, width: 520 }}>
+        <div style={{ ...note, whiteSpace: "pre-line" }}>{FEATURED_LAYERS.note}</div>
       </Rise>
     </AbsoluteFill>
   );
@@ -135,11 +135,13 @@ export function NoticeWords() {
         <div style={{ ...lead, fontSize: 42, lineHeight: 1.2, marginTop: 8 }}>
           of {COUNTS.notices} state farm lease adverts, pinned in {NOTICE_PINS.length} districts
         </div>
-        <div style={{ fontSize: 30, lineHeight: 1.35, marginTop: 24, width: 470 }}>
+        <div style={{ fontSize: 30, lineHeight: 1.35, marginTop: 24, width: 540 }}>
           A pin marks a district, not a farm.
           <br />
           {NOTICE_PLACEMENT.awaiting > 0 &&
             `${NOTICE_PLACEMENT.awaiting} more await${NOTICE_PLACEMENT.awaiting === 1 ? "s its district" : " their districts"}.`}
+          <br />
+          All have closed, the last on {LAST_CLOSED}.
         </div>
       </Rise>
       <Rise at={PINS_START + 24} style={{ position: "absolute", left: LEFT, bottom: 70, width: 560 }}>
@@ -228,7 +230,7 @@ export function ProcessSheet() {
                     width: `${grown * 100}%`,
                     height: "100%",
                     borderRadius: 8,
-                    background: i === PROCESS.stages.length - 1 ? PALETTE.state : PALETTE.accent,
+                    background: PALETTE.accent,
                   }}
                 />
                 <div
@@ -236,14 +238,14 @@ export function ProcessSheet() {
                     position: "absolute",
                     top: "50%",
                     transform: "translateY(-50%)",
-                    ...(before ? { right: "calc(100% + 20px)", textAlign: "right" } : { left: "calc(100% + 20px)" }),
+                    ...(before ? { right: "calc(100% + 12px)", textAlign: "right" } : { left: "calc(100% + 20px)" }),
                     whiteSpace: "nowrap",
                     opacity: shown,
                     background: PALETTE.paper,
                     padding: "2px 6px",
                   }}
                 >
-                  <div style={{ fontSize: 27, fontWeight: 600, lineHeight: 1.2 }}>
+                  <div style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.2 }}>
                     {stage.actor} <span style={{ fontWeight: 400 }}>· {stage.duration.toLowerCase()}</span>
                   </div>
                 </div>
@@ -263,15 +265,15 @@ export function ProcessSheet() {
 export function EndWords({ siteUrl }: Pick<FilmProps, "siteUrl">) {
   return (
     <AbsoluteFill>
-      <Settle at={28} style={{ position: "absolute", left: LEFT, top: 330 }}>
+      <Settle at={14} style={{ position: "absolute", left: LEFT, top: 330 }}>
         <div style={{ ...display, fontSize: 150 }}>Asbonge</div>
         <div style={{ fontFamily: FONTS.letter, fontSize: 76, lineHeight: 1.1, marginTop: 20 }}>Land Locator</div>
       </Settle>
-      <Settle at={38} style={{ position: "absolute", left: LEFT, top: 630, width: 470 }}>
+      <Settle at={22} style={{ position: "absolute", left: LEFT, top: 630, width: 470 }}>
         <div style={{ ...lead, fontSize: 44, lineHeight: 1.22 }}>Find state farmland to lease, and how to apply for it.</div>
       </Settle>
       {siteUrl && (
-        <Settle at={46} style={{ position: "absolute", left: LEFT, top: 820 }}>
+        <Settle at={30} style={{ position: "absolute", left: LEFT, top: 820 }}>
           <div style={{ ...lead, fontSize: 44, fontWeight: 600 }}>{siteUrl}</div>
         </Settle>
       )}

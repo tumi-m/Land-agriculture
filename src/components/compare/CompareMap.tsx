@@ -3,6 +3,7 @@ import { STAGE } from "@/design/ramps";
 import { PROVINCES, PROVINCE_ORDER } from "@/content/provinces";
 import { cx } from "@/lib/format";
 import {
+  ESWATINI,
   LESOTHO,
   PROVINCE_BOXES,
   PROVINCE_SHAPES,
@@ -33,7 +34,7 @@ const NAMES_AT: Record<ProvinceCode, [number, number]> = {
   NW: [24.75, -26.4],
   LP: [29.3, -23.75],
   GP: [28.1, -25.9],
-  MP: [30.1, -26.75],
+  MP: [30.45, -25.6],
   KZN: [30.75, -28.35],
 };
 
@@ -43,11 +44,15 @@ const placed = (at: [number, number]) => {
   return { left: `${((x - X) / WIDTH) * 100}%`, top: `${((y - Y) / HEIGHT) * 100}%` };
 };
 
-/** Wound the way d3 expects, or it fills everything except Lesotho. */
-const lesotho = cachedPath("lesotho-flat", {
+/** Wound the way d3 expects, or it fills everything except the country. */
+const wound = ({ coordinates }: GeoJSON.Polygon): GeoJSON.Polygon => ({
   type: "Polygon",
-  coordinates: LESOTHO.coordinates.map((ring) => [...ring].reverse()),
+  coordinates: coordinates.map((ring) => [...ring].reverse()),
 });
+const ABROAD = [
+  { name: "Lesotho", at: [28.25, -29.6], d: cachedPath("lesotho-flat", wound(LESOTHO)) },
+  { name: "Eswatini", at: [31.45, -26.5], d: cachedPath("eswatini-flat", wound(ESWATINI)) },
+] satisfies { name: string; at: [number, number]; d: string | null }[];
 
 /**
  * The figures laid on the country, flat. Everything here is also in the
@@ -89,11 +94,14 @@ export default function CompareMap({
               <path d="M0 0V14" />
             </pattern>
           </defs>
-          <path
-            className="compare-lesotho"
-            d={lesotho}
-            style={{ "--day": STAGE.light.veil, "--night": STAGE.dark.veil } as CSSProperties}
-          />
+          {ABROAD.map(({ name, d }) => (
+            <path
+              key={name}
+              className="compare-abroad"
+              d={d}
+              style={{ "--day": STAGE.light.veil, "--night": STAGE.dark.veil } as CSSProperties}
+            />
+          ))}
           {shapes.map(({ code, geometry }) => {
             const value = valueOf(code, metric);
             return (
@@ -114,9 +122,11 @@ export default function CompareMap({
             );
           })}
         </svg>
-        <span className="compare-name is-abroad" style={placed([28.25, -29.6])}>
-          Lesotho
-        </span>
+        {ABROAD.map(({ name, at }) => (
+          <span key={name} className="compare-name is-abroad" style={placed(at)}>
+            {name}
+          </span>
+        ))}
         {PROVINCE_ORDER.map((code) => (
           <span
             key={code}

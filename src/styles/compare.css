@@ -77,10 +77,10 @@
   stroke: rgb(var(--ink));
   stroke-width: 3.5;
 }
-.compare-lesotho {
+.compare-abroad {
   fill: var(--day);
 }
-.dark .compare-lesotho {
+.dark .compare-abroad {
   fill: var(--night);
 }
 #compare-missing rect {

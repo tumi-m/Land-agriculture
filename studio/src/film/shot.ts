@@ -34,28 +34,28 @@ interface Pose {
 /** Each beat's camera, at its start and its end: it never quite stands still. */
 const POSES: Record<Beat, [Pose, Pose]> = {
   title: [
-    { x: 8, y: 0, z: 6, turn: -30, tilt: 26, distance: 144, right: 0.25, down: 0.08 },
-    { x: 6, y: 0, z: 5, turn: -23, tilt: 29, distance: 151, right: 0.25, down: 0.075 },
+    { x: 8, y: 0, z: 6, turn: -30, tilt: 28, distance: 150, right: 0.24, down: 0.03 },
+    { x: 6, y: 0, z: 5, turn: -23, tilt: 31, distance: 158, right: 0.24, down: 0.02 },
   ],
   country: [
-    { x: 0, y: 0, z: 2, turn: -13, tilt: 47, distance: 236, right: 0.13, down: 0.02 },
-    { x: 0, y: 0, z: 2, turn: -7, tilt: 49, distance: 230, right: 0.13, down: 0.02 },
+    { x: 0, y: 0, z: 2, turn: -13, tilt: 47, distance: 246, right: 0.13, down: 0 },
+    { x: 0, y: 0, z: 2, turn: -7, tilt: 49, distance: 240, right: 0.13, down: 0 },
   ],
   layers: [
-    { x: -31, y: 10, z: 32, turn: -26, tilt: 23, distance: 72, right: 0.045, down: 0.14 },
-    { x: -31, y: 10, z: 32, turn: -10, tilt: 21, distance: 66, right: 0.045, down: 0.15 },
+    { x: -30, y: 5.5, z: 32, turn: -30, tilt: 31, distance: 47, right: 0.17, down: 0.02 },
+    { x: -30, y: 5.5, z: 32, turn: -14, tilt: 28, distance: 43.5, right: 0.17, down: 0.02 },
   ],
   notices: [
     { x: 0, y: 0, z: 0, turn: -9, tilt: 52, distance: 200, right: 0.15, down: 0.03 },
-    { x: 0, y: 0, z: 0, turn: -2, tilt: 46, distance: 188, right: 0.15, down: 0.04 },
+    { x: 0, y: 0, z: 0, turn: -2, tilt: 48, distance: 192, right: 0.14, down: 0.02 },
   ],
   process: [
-    { x: 2, y: 0, z: 2, turn: 5, tilt: 27, distance: 200, right: 0, down: -0.255 },
-    { x: 2, y: 0, z: 2, turn: 10, tilt: 27, distance: 194, right: 0, down: -0.255 },
+    { x: 1, y: 0, z: 1, turn: 3, tilt: 38, distance: 318, right: 0, down: -0.315 },
+    { x: 1, y: 0, z: 1, turn: 7, tilt: 37, distance: 308, right: 0, down: -0.315 },
   ],
   end: [
-    { x: 4, y: 0, z: 6, turn: 12, tilt: 29, distance: 186, right: 0.18, down: 0.07 },
-    { x: 4, y: 0, z: 6, turn: 16, tilt: 27, distance: 176, right: 0.18, down: 0.08 },
+    { x: 2, y: 0, z: 2, turn: 6, tilt: 45, distance: 202, right: 0.18, down: 0.01 },
+    { x: 2, y: 0, z: 2, turn: 10, tilt: 43, distance: 192, right: 0.18, down: 0.01 },
   ],
 };
 /** How long the camera takes to reach each beat. */

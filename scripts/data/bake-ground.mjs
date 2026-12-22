@@ -6,9 +6,9 @@
  *
  * Writes public/data/layers/ground-light.webp, ground-dark.webp and
  * ground.json. Rows are spaced in Mercator, like the skin. The tints step at
- * the depths a printed chart uses, stay within a few shades of the page's own
- * sea so words can be set on them, and fade to nothing at the edges, where
- * the page's sea takes over.
+ * the depths a printed chart uses, under fine depth contours and a graticule.
+ * They stay within a few shades of the page's own sea so words can be set on
+ * them, and fade to nothing at the edges, where the page's sea takes over.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
@@ -22,6 +22,10 @@ const BORDERS =
 const { tints } = JSON.parse(readFileSync("scripts/data/raster-colors.json", "utf8")).ground;
 /** Depths in metres where the tint changes. */
 const STEPS = [0, 200, 1000, 2500, 4000];
+/** Depths a line is drawn at, in the borders' own colour. */
+const CONTOURS = [100, 200, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000];
+/** Degrees between the lines of longitude and latitude. */
+const GRATICULE = 5;
 
 const heights = await elevation(BOX, 6, WIDTH);
 const { w, h } = heights;
@@ -53,11 +57,19 @@ const paths = borders.features
   .filter((l) => l.some(([x, y]) => x > BOX.west && x < BOX.east && y > BOX.south && y < BOX.north))
   .map(line)
   .join("");
+const across = (lon) => (((lon - BOX.west) / (BOX.east - BOX.west)) * w).toFixed(1);
+const down = (lat) =>
+  (((mercator(BOX.north) - mercator(lat)) / (mercator(BOX.north) - mercator(BOX.south))) * h).toFixed(1);
+let graticule = "";
+for (let lon = BOX.west; lon <= BOX.east; lon += GRATICULE) graticule += `M${across(lon)} 0V${h}`;
+for (let lat = Math.ceil(BOX.south / GRATICULE) * GRATICULE; lat <= BOX.north; lat += GRATICULE)
+  graticule += `M0 ${down(lat)}H${w}`;
 
 for (const [theme, set] of Object.entries(tints)) {
   const sea = set.sea.map(rgb);
   const [low, high] = [rgb(set.landShade), rgb(set.landLight)];
   const pale = rgb(set.land);
+  const ink = rgb(set.border);
   const pixels = Buffer.alloc(w * h * 4);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
@@ -71,6 +83,10 @@ for (const [theme, set] of Object.entries(tints)) {
       STEPS.slice(1).forEach((step, s) => {
         colour = mix(colour, sea[s + 1], clamp01((depth - step) / slope + 0.5));
       });
+      // On a floor almost flat a line would spread into a stain, so it is let go.
+      const steep = Math.hypot(dx, dy) / 2;
+      const line = Math.max(0, ...CONTOURS.map((c) => 1 - Math.abs(depth - c) / (0.9 * steep + 0.01)));
+      colour = mix(colour, ink, set.lines * line * clamp01((steep - 3) / 6));
       const lit = (shade.v[i] - flat) * set.relief;
       const ground = lit > 0 ? mix(pale, high, clamp01(lit)) : mix(pale, low, clamp01(-lit));
       colour = mix(colour, ground, clamp01(heights.v[i] / 30 + 0.5));
@@ -80,7 +96,7 @@ for (const [theme, set] of Object.entries(tints)) {
       pixels.set([...colour.map(Math.round), Math.round(edge * 255)], i * 4);
     }
   const frontier = Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><path d="${paths}" fill="none" stroke="${set.border}" stroke-width="1.6" stroke-dasharray="7 4" stroke-linejoin="round"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><path d="${paths}" fill="none" stroke="${set.border}" stroke-width="1.6" stroke-dasharray="7 4" stroke-linejoin="round"/><path d="${graticule}" fill="none" stroke="${set.border}" stroke-width="1" stroke-opacity="${set.lines}"/></svg>`,
   );
   const info = await sharp(pixels, { raw: { width: w, height: h, channels: 4 } })
     .composite([{ input: frontier, blend: "atop" }])

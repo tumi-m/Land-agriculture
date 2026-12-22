@@ -34,7 +34,10 @@ function addVeil(material: THREE.MeshLambertMaterial): void {
       )
       .replace(
         "#include <opaque_fragment>",
-        `float landLight = dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) );
+        `vec3 luma = vec3( 0.2126, 0.7152, 0.0722 );
+        // Mostly the light on it, not the colour under the light, or what grew
+        // there would show through as stains.
+        float landLight = dot( outgoingLight, luma ) * pow( 0.4 / max( 0.02, dot( diffuseColor.rgb, luma ) ), 0.75 );
         outgoingLight = mix( outgoingLight, uVeilColour * ( 0.62 + 0.9 * landLight ), uVeil );
         #include <opaque_fragment>`,
       );
@@ -62,6 +65,18 @@ export function wallMaterial(colour: string): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({ color: colour, vertexColors: true });
   addVeil(material);
   return material;
+}
+
+/** The shade at a piece's foot; its falling off is in the ribbon's own colours. */
+export function footMaterial(): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({
+    color: SCENE.foot,
+    vertexColors: true,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
 }
 
 export function normalTexture(dem: Dem): THREE.DataTexture {

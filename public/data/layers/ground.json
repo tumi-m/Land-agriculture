@@ -29,7 +29,8 @@
       "landLight": "#dbe7e2",
       "landShade": "#a3bfc0",
       "border": "#6f979d",
-      "relief": 1.5
+      "relief": 1.5,
+      "lines": 0.3
     },
     "dark": {
       "sea": [
@@ -43,7 +44,8 @@
       "landLight": "#365a63",
       "landShade": "#1e3c46",
       "border": "#5d8089",
-      "relief": 1.5
+      "relief": 1.5,
+      "lines": 0.14
     }
   }
 }

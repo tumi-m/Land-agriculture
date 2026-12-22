@@ -134,7 +134,7 @@ const coarse = hillshade(blur(ground, 2.4), CELL, DRAMA);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 // Shade cools and light warms, as they do under a real sky: red falls away
 // faster than blue in the shadows, and climbs faster in the sun.
-const CAST = [1.16, 1.02, 0.76];
+const CAST = [1.16, 1.03, 0.84];
 const pixels = Buffer.alloc(WIDTH * height * 3);
 for (let y = 0; y < height; y++) {
   const t = (north - latitude(y)) / (north - south);

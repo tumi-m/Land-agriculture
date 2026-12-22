@@ -71,6 +71,10 @@ export const NOTICE_PLACEMENT = {
   spanning: FARM_NOTICES.filter((n) => NOTICE_PINS.filter((p) => p.ids.includes(n.id)).length > 1).length,
 };
 
+/** When the last of the reviewed adverts closed, by its own closing date. */
+const LAST = FARM_NOTICES.map((n) => n.closes).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1)!;
+export const LAST_CLOSED = longDate(LAST);
+
 export const PROCESS = {
   stages: STAGES.map((s) => ({ id: s.id, actor: s.actor, name: s.name, days: s.days, duration: s.duration })),
   totalDays: TOTAL_DAYS,
@@ -112,5 +116,5 @@ export const FEATURED_LAYERS = {
     Soil: { low: "acid", high: "alkaline", ramp: COLOURS["soil-ph"].ramp.slice(1, -1).map(([, c]) => String(c)) },
     Rain: { low: "dry", high: "wet", ramp: COLOURS.rain.ramp.slice(0, 8).map(([, c]) => String(c)) },
   } as Record<string, { low: string; high: string; ramp: string[] } | undefined>,
-  note: "Estimates on a grid of about 1.7 km. A layer\u2019s thickness is not a depth.",
+  note: "Estimates on a grid of about 1.7 km.\nA layer\u2019s thickness is not a depth.",
 };

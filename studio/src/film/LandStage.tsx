@@ -18,7 +18,7 @@ import { ThreeCanvas } from "@remotion/three";
 import { useThree } from "@react-three/fiber";
 import { Environment, Lightformer } from "@react-three/drei";
 import { DepthOfField, EffectComposer, ToneMapping } from "@react-three/postprocessing";
-import { STAGE } from "@/design/ramps";
+import { SCENE, STAGE } from "@/design/ramps";
 import { arrange, type Land } from "./land";
 import { aim, arrive, ease, openingAt, pinAt, poseAt } from "./shot";
 import { HEIGHT, WIDTH, layerNamed } from "./timeline";
@@ -29,9 +29,9 @@ const DAY = STAGE.light;
 const SUN: [number, number, number] = [-108, 142, -108];
 const REACH = 84;
 
-const NEEDLE = 4;
-const HEAD = 1.1;
-const SHADE = 0.62;
+const NEEDLE = 2.9;
+const HEAD = 1;
+const SHADE = 0.5;
 
 /** The chart melts into open sea before its edge, which no low camera should find. */
 const feather = (shader: { fragmentShader: string }) => {
@@ -44,9 +44,10 @@ const feather = (shader: { fragmentShader: string }) => {
 };
 
 /**
- * A pin's shadow: a thin line from its point to a soft round, along the light.
- * Painted, because a needle is thinner than the shadow map can hold and its
- * head's shadow alone lands too far away to belong to it.
+ * A pin's shadow: a tapering stroke from its point to a soft round, along the
+ * light. Painted, because a needle is thinner than the shadow map can hold,
+ * and drawn shorter than the sun would have it: a round on its own, a head's
+ * height away, belongs to no pin and reads as a stain on the map.
  */
 function pinShadow(): THREE.Mesh {
   const canvas = document.createElement("canvas");
@@ -54,26 +55,27 @@ function pinShadow(): THREE.Mesh {
   canvas.height = 128;
   const ink = canvas.getContext("2d")!;
   const line = ink.createLinearGradient(8, 0, 200, 0);
-  line.addColorStop(0, "rgb(0 0 0 / 0.8)");
-  line.addColorStop(1, "rgb(0 0 0 / 0.35)");
-  ink.strokeStyle = line;
-  ink.lineWidth = 7;
-  ink.filter = "blur(1.5px)";
+  line.addColorStop(0, "rgb(0 0 0 / 0.9)");
+  line.addColorStop(1, "rgb(0 0 0 / 0.5)");
+  ink.fillStyle = line;
+  ink.filter = "blur(2px)";
   ink.beginPath();
-  ink.moveTo(8, 64);
-  ink.lineTo(196, 64);
-  ink.stroke();
+  ink.moveTo(8, 59);
+  ink.lineTo(190, 50);
+  ink.lineTo(190, 78);
+  ink.lineTo(8, 69);
+  ink.fill();
   // Dark where the point goes in.
   ink.fillStyle = "rgb(0 0 0 / 0.9)";
   ink.beginPath();
   ink.ellipse(12, 64, 9, 8, 0, 0, Math.PI * 2);
   ink.fill();
-  ink.filter = "blur(6px)";
-  ink.fillStyle = "rgb(0 0 0 / 0.75)";
+  ink.filter = "blur(5px)";
+  ink.fillStyle = "rgb(0 0 0 / 0.6)";
   ink.beginPath();
-  ink.ellipse(198, 64, 44, 33, 0, 0, Math.PI * 2);
+  ink.ellipse(196, 64, 40, 37, 0, 0, Math.PI * 2);
   ink.fill();
-  const length = 6;
+  const length = 3.1;
   const geometry = new THREE.PlaneGeometry(length, length / 2)
     .translate(length / 2 - (length * 8) / 256, 0, 0)
     .rotateX(-Math.PI / 2)
@@ -97,17 +99,17 @@ function Pins({ land }: { land: Land }) {
   const parts = useMemo(() => {
     const shadow = pinShadow();
     return {
-      needle: new THREE.CylinderGeometry(0.09, 0.05, NEEDLE, 10).translate(0, NEEDLE / 2, 0),
+      needle: new THREE.CylinderGeometry(0.1, 0.06, NEEDLE, 10).translate(0, NEEDLE / 2, 0),
       head: new THREE.SphereGeometry(HEAD, 32, 20).translate(0, NEEDLE + HEAD * 0.7, 0),
       shadow: shadow.geometry,
       shade: land.pins.map(() => (shadow.material as THREE.Material).clone()),
       ring: new THREE.RingGeometry(0.86, 1, 56).rotateX(-Math.PI / 2),
-      steel: new THREE.MeshStandardMaterial({ color: "#b9c4c8", roughness: 0.3, metalness: 0.9, transparent: true }),
+      steel: new THREE.MeshStandardMaterial({ color: "#dfe6e8", roughness: 0.4, metalness: 0.6, transparent: true }),
       glass: new THREE.MeshPhysicalMaterial({
         color: PALETTE.state,
-        roughness: 0.28,
-        clearcoat: 1,
-        clearcoatRoughness: 0.08,
+        roughness: 0.42,
+        clearcoat: 0.6,
+        clearcoatRoughness: 0.25,
         // Drawn after the shadows and ripples, which lie on the ground.
         transparent: true,
       }),
@@ -118,6 +120,10 @@ function Pins({ land }: { land: Land }) {
     <group name="register" visible={false}>
       <mesh geometry={parts.needle} material={parts.steel} />
       <mesh geometry={parts.head} material={parts.glass} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+        <circleGeometry args={[0.34, 24]} />
+        <meshBasicMaterial color={SCENE.foot} transparent opacity={0.4} depthWrite={false} />
+      </mesh>
     </group>
     <group name="pins">
       {land.pins.map((at, i) => (
@@ -178,7 +184,10 @@ function Set({ land, frame, draft }: StageProps) {
       arrange(land, open);
       // A layer in its neighbour's shadow would change colour, and here the
       // colour is the data.
-      (scene.getObjectByName("sun") as THREE.DirectionalLight).shadow.intensity = 1 - 0.8 * open.gaps[0];
+      const onLand = 1 - 0.68 * open.gaps[0];
+      (scene.getObjectByName("sun") as THREE.DirectionalLight).shadow.intensity = onLand;
+      ((scene.getObjectByName("table") as THREE.Mesh).material as THREE.Material).opacity =
+        Math.min(1, DAY.shadowOpacity / onLand);
       aim(camera as THREE.PerspectiveCamera, frame);
 
       // The featured district's own advert, on the layer that records it.
@@ -207,6 +216,8 @@ function Set({ land, frame, draft }: StageProps) {
       });
 
       const pose = poseAt(frame);
+      // The haze keeps its distance beyond the land, however far off it is seen.
+      Object.assign(scene.fog as THREE.Fog, { near: Math.max(230, pose.distance), far: Math.max(420, pose.distance + 190) });
       const close = ease(-pose.distance, -165, -80);
       if (focus.current) {
         focus.current.cocMaterial.worldFocusDistance = pose.distance;
@@ -249,7 +260,7 @@ function Set({ land, frame, draft }: StageProps) {
         <planeGeometry args={[land.chart.width, land.chart.depth]} />
         <meshBasicMaterial map={land.chart.map} transparent depthWrite={false} onBeforeCompile={feather} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
+      <mesh name="table" rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]} receiveShadow>
         <planeGeometry args={[900, 900]} />
         <shadowMaterial color={DAY.shadow} opacity={DAY.shadowOpacity} />
       </mesh>
@@ -259,8 +270,7 @@ function Set({ land, frame, draft }: StageProps) {
       <Pins land={land} />
       <Environment resolution={128} frames={1}>
         <color attach="background" args={["#8fa7ae"]} />
-        <Lightformer form="rect" intensity={6} position={[-4, 6, -3]} scale={[5, 3, 1]} target={[0, 0, 0]} />
-        <Lightformer form="rect" intensity={1.5} position={[5, 2, 4]} scale={[3, 5, 1]} target={[0, 0, 0]} />
+        <Lightformer form="circle" intensity={7} position={[-4, 6, 1]} scale={[3, 3, 1]} target={[0, 0, 0]} />
       </Environment>
       <EffectComposer ref={composer} multisampling={draft ? 0 : 4}>
         {draft ? <></> : <DepthOfField ref={focus} worldFocusDistance={120} worldFocusRange={150} bokehScale={0.01} />}

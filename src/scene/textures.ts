@@ -16,6 +16,7 @@
  * resampling the images needs a browser.
  */
 import * as THREE from "three";
+import { SCENE } from "@/design/ramps";
 import { MAP_HEIGHT, MAP_WIDTH, projection } from "@/lib/geo";
 import type { LandLayer } from "@/lib/exploded-map";
 
@@ -170,6 +171,10 @@ export function loadSliceTexture(layer: LandLayer, base = ""): Promise<THREE.Tex
         );
         ctx.drawImage(image, 0, from, canvas.width, 1, 0, row, canvas.width, 1);
       }
+      // Cells with no reading would otherwise draw as black specks.
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = SCENE.blank;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
       const texture = new THREE.CanvasTexture(canvas);
       texture.colorSpace = THREE.SRGBColorSpace;
       resolve(texture);

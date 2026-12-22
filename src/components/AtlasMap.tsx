@@ -130,6 +130,21 @@ export default function AtlasMap({
       duration: stillness() ? 0 : 700,
     });
   };
+  // Measured from straight above, as a surveyor draws it: on a slant a straight
+  // side climbs every ridge it crosses and is lost behind the next one.
+  const leaning = useRef<number | null>(null);
+  useEffect(() => {
+    const instance = map.current;
+    if (!loaded || !instance) return;
+    const lean = (pitch: number) => instance.easeTo({ pitch, duration: stillness() ? 0 : 700 });
+    if (measuring) {
+      leaning.current = instance.getPitch();
+      lean(0);
+    } else if (leaning.current !== null) {
+      if (instance.getPitch() < 1) lean(leaning.current);
+      leaning.current = null;
+    }
+  }, [map, loaded, measuring]);
   const moveBy = (zoom: number, degrees: number) => {
     const instance = map.current;
     if (!instance) return;

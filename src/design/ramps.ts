@@ -88,7 +88,7 @@ export const WORLDCOVER: Record<string, string> = {
 export const LAND_TINTS: Record<string, string> = {
   "10": "#4d6a3e",
   "20": "#b48f5f",
-  "30": "#cdb878",
+  "30": "#d3c694",
   "40": "#a7a55e",
   "50": "#6b5148",
   "60": "#c98a5e",
@@ -124,11 +124,18 @@ export const LAYERS = {
 } as const;
 
 /**
- * What each layer's slab is made of on the relief model. They are the layer
- * colours, except government land: an advert is a pin on that slab, and a
+ * What each layer's slab is made of on the relief model. Soil and water are
+ * their layer colours, quietened, so an edge does not outshout the
+ * measurement printed on top of it. The land is the same earth as its
+ * province. Government land is plain: an advert is a pin on that slab, and a
  * slab in the pins' own magenta would say the whole district is state land.
  */
-export const SLABS = { ...LAYERS, opportunity: "#cdbb9d" } as const;
+export const SLABS = {
+  land: "#d8c0a0",
+  soil: "#ad6c50",
+  climate: "#5f93b0",
+  opportunity: "#c9a5ab",
+} as const;
 
 /**
  * The relief model's set: the colours of its light, its cut edges and its
@@ -139,10 +146,16 @@ export const SCENE = {
   /** The land's flat colour until its surface has loaded. */
   modelBase: "#b9a87a",
   /** The cut edge of a province. */
-  earth: "#e0b888",
+  earth: "#d8c0a0",
   /** Provincial and district borders, drawn on the land. */
   border: "#2c2018",
   footprint: "#f4efe2",
+  /** The shade where a piece meets the table. */
+  foot: "#0a2a35",
+  /** Dims the countries next door, which would else be the palest thing on the model. */
+  abroad: "#b4b4b4",
+  /** Where a survey has no reading, such as open water. */
+  blank: "#c9cfcf",
   /** Quiet land, before the stage sets its own (see STAGE). */
   veil: "#cfd6d2",
 } as const;
@@ -160,10 +173,10 @@ export interface StageLight {
 
 export const STAGE: Record<"light" | "dark", StageLight> = {
   light: {
-    sky: "#e6eef4",
-    ground: "#d8c3a4",
-    ambient: 1.75,
-    sun: "#fff1d8",
+    sky: "#e2ebf6",
+    ground: "#b9bccb",
+    ambient: 1.7,
+    sun: "#fff4e2",
     sunlight: 2.9,
     veil: "#bdd3d5",
     shadow: "#0b2f3a",

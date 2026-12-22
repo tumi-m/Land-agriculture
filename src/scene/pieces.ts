@@ -10,9 +10,10 @@ import { LAND_LAYERS, sliceHeight, stackLevel } from "@/lib/exploded-map";
 import type { Dem } from "@/lib/dem";
 import { SCENE, SLABS } from "@/design/ramps";
 import type { ProvinceCode } from "@/lib/types";
-import { capMaterial, wallMaterial } from "./materials";
+import { capMaterial, footMaterial, wallMaterial } from "./materials";
 import {
   BASE_THICKNESS,
+  footShade,
   landHeight,
   makeSlab,
   outlineSurface,
@@ -35,6 +36,8 @@ export interface Piece {
   /** Height of the land at the middle of the piece, for its name to stand on. */
   crown: number;
   slabs: { slab: Slab; options: SlabOptions }[];
+  /** The shade where it meets the table. See `seat`. */
+  foot: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   /** The outermost points of its surface, for framing. See `reachOf`. */
   reach?: THREE.Vector3[];
 }
@@ -43,7 +46,13 @@ export interface Piece {
 const PROVINCE_EDGE = 0.5;
 const DISTRICT_EDGE = 0.36;
 /** How thick a lifted layer is. The base layer runs down to the floor. */
-const SHEET_THICKNESS = 0.42;
+const SHEET_THICKNESS = 0.36;
+/**
+ * The measured layers follow the land only this far. They are printed plates,
+ * not ground: with its mountains on every one, a stack is four copies of the
+ * same lump, and each hill's shade changes the colour that is the measurement.
+ */
+export const PLATE_RELIEF = 0.22;
 
 /** A province is as tall as its districts' closed stacks, so opening it does not jump. */
 export const PLATE_RISE = BASE_THICKNESS + sliceHeight(LAND_LAYERS.length - 1, 0);
@@ -66,16 +75,21 @@ export function makePiece(
 
   const plate: SlabOptions = { origin: centre, rise: PLATE_RISE, sheet: null };
   const base: SlabOptions = { origin: centre, rise: BASE_THICKNESS, sheet: null };
-  const sheet: SlabOptions = { origin: centre, rise: BASE_THICKNESS, sheet: SHEET_THICKNESS };
-  // The three lifted layers are one shape drawn three times.
-  const slabs = (stack ? [base, sheet] : [plate]).map((options) => ({
+  // Each layer lies in the one below when the stack is closed. The land is the
+  // only one with mountains, and is as thick as they are high.
+  const sheet = { origin: centre, rise: BASE_THICKNESS, sheet: SHEET_THICKNESS, under: PLATE_RELIEF };
+  const slabs = (
+    stack
+      ? [{ ...base, relief: PLATE_RELIEF }, { ...sheet, relief: PLATE_RELIEF }, sheet]
+      : [plate]
+  ).map((options: SlabOptions) => ({
     slab: makeSlab(surface, options),
     options,
   }));
 
   const meshes = (stack ? LAND_LAYERS : [LAND_LAYERS[0]]).map((layer, i) => {
     const level = stackLevel(i);
-    const { slab } = slabs[stack && level > 0 ? 1 : 0];
+    const { slab } = slabs[!stack || level === 0 ? 0 : i === 0 ? 2 : 1];
     const userData = { id, province, layer: layer.id };
     const cap = new THREE.Mesh(slab.cap, capMaterial(stack ? SLABS[layer.id] : SCENE.modelBase));
     const wall = new THREE.Mesh(slab.wall, wallMaterial(stack ? SLABS[layer.id] : SCENE.earth));
@@ -95,6 +109,9 @@ export function makePiece(
     group.add(cap);
     return cap;
   });
+  const foot = new THREE.Mesh(footShade(slabs[0].slab), footMaterial());
+  foot.renderOrder = 1;
+  group.add(foot);
   return {
     id,
     province,
@@ -106,7 +123,37 @@ export function makePiece(
     origin: centre.clone(),
     crown: PLATE_RISE,
     slabs,
+    foot,
   };
+}
+
+/** How dark the shade at a foot is, and how far up a piece must go to lose it. */
+const FOOT_SHADE = 0.42;
+const FOOT_LOST = 3;
+
+/**
+ * Keeps a piece's foot shade on the table wherever the piece has gone. Land
+ * that is lifted, or lying flat, has none.
+ */
+export function seat({ group, foot }: Piece): void {
+  const { y } = group.position;
+  foot.position.y = (0.012 - y) / group.scale.y;
+  foot.material.opacity = FOOT_SHADE * Math.max(0, 1 - y / FOOT_LOST) ** 2 * group.scale.y;
+}
+
+/** The middle of a layer's cut edge at one of the piece's outermost points. */
+export function edgeAt(piece: Piece, layer: number, reach: THREE.Vector3, out = new THREE.Vector3()): THREE.Vector3 {
+  const land = reach.y - BASE_THICKNESS;
+  const height =
+    layer === 0
+      ? BASE_THICKNESS + (land * (1 + PLATE_RELIEF) - SHEET_THICKNESS) / 2
+      : layer === LAND_LAYERS.length - 1
+        ? (BASE_THICKNESS + PLATE_RELIEF * land) / 2
+        : BASE_THICKNESS + PLATE_RELIEF * land - SHEET_THICKNESS / 2;
+  return out
+    .set(reach.x, height + piece.meshes[layer].position.y, reach.z)
+    .multiply(piece.group.scale)
+    .add(piece.group.position);
 }
 
 /** The wall under a layer's surface. */

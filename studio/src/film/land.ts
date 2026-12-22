@@ -10,7 +10,7 @@ import { LAND_LAYERS, explosionOffset, stackLevel } from "@/lib/exploded-map";
 import { loadDem } from "@/lib/dem";
 import { SCENE, SLABS, STAGE } from "@/design/ramps";
 import { dress, normalTexture, setVeilColour, veilOf } from "@/scene/materials";
-import { PLATE_RISE, makePiece, raisePiece, wallOf, type Piece } from "@/scene/pieces";
+import { PLATE_RELIEF, PLATE_RISE, makePiece, raisePiece, seat, wallOf, type Piece } from "@/scene/pieces";
 import { BASE_THICKNESS, landHeight, softened } from "@/scene/relief";
 import { softenShadows } from "@/scene/shadows";
 import { GROUND_GRID, loadGround, loadSkin, loadSliceTexture, sceneBounds } from "@/scene/textures";
@@ -80,11 +80,11 @@ async function build(): Promise<Land> {
   const middle = box.getCenter(new THREE.Vector3()).setY(0);
   for (const piece of [...provinces, ...next, ...districts]) {
     raisePiece(piece, dem);
-    piece.meshes.forEach((mesh, i) => dress(mesh, { map: i === 0 ? skin : rasters[i], normals }));
+    piece.meshes.forEach((mesh, i) => dress(mesh, { map: i === 0 ? skin : rasters[i], normals: i === 0 ? normals : null }));
     piece.centre.sub(middle);
     piece.group.position.copy(piece.centre);
   }
-  for (const { meshes } of next) for (const mesh of [meshes[0], wallOf(meshes[0])]) veilOf(mesh).value = 0.78;
+  for (const { meshes } of next) (meshes[0].material as THREE.MeshLambertMaterial).color.set(SCENE.abroad);
   const lines = new THREE.LineBasicMaterial({ color: SCENE.border, transparent: true, opacity: 0 });
   // The home province's borders are its districts' own, until they are its pieces.
   const ruled = [...borders, ...DISTRICTS_BY_PROVINCE[FEATURED.province].map((d) => makePiece(d.id, FEATURED.province, d.geometry, false))];
@@ -103,6 +103,10 @@ async function build(): Promise<Land> {
   const pins = NOTICE_PINS.map((p) => onLand(onMap(p.at)));
   const featured = districts.find((d) => d.id === FEATURED.id)!;
   const own = NOTICE_PINS.findIndex((p) => p.district === FEATURED_LAYERS.name);
+  // Towards the camera from the middle, where the layers above leave it in view.
+  const register = pins[own].clone().sub(featured.centre).add(new THREE.Vector3(0.6, 0, 4.2));
+  const under = register.clone().add(featured.origin);
+  register.setY(BASE_THICKNESS + PLATE_RELIEF * landHeight(dem, under.x, under.z));
   return {
     provinces,
     next,
@@ -123,7 +127,7 @@ async function build(): Promise<Land> {
     })),
     sea: SEA.map(({ name, at }) => ({ name, at: onMap(project([...at])).sub(middle) })),
     pins,
-    register: pins[own].clone().sub(featured.centre).setY(pins[own].y - PLATE_RISE + BASE_THICKNESS),
+    register,
   };
 }
 
@@ -132,8 +136,7 @@ async function build(): Promise<Land> {
  * together. A nudge each, in scene units east and south, so every gap shows.
  */
 const NUDGE: Record<string, [number, number]> = {
-  WC: [-1, 4], EC: [0, 2], NC: [-3, -4], FS: [-3, 2], KZN: [5, 3], NW: [-3, 0], GP: [-1.5, 0.5], MP: [5, 1], LP: [1, -5],
-  lesotho: [1, 3], eswatini: [6, 2],
+  WC: [-1, 4], EC: [0, 2], NC: [-3, -4], FS: [-3, 2], KZN: [5, 5], NW: [-3, 0], GP: [-1.5, 0.5], MP: [3, -3], LP: [1, -6],
 };
 /** How far a piece has moved from home when the provinces are apart. */
 export function partedBy(piece: Piece, amount: number): [number, number] {
@@ -145,19 +148,21 @@ export function partedBy(piece: Piece, amount: number): [number, number] {
 /** Land round an open province lies almost flat. */
 const LYING_DOWN = 0.1;
 /** How far quiet land fades into the chart. */
-const QUIET = 0.9;
+const QUIET = 1;
+/** And the countries next door, before anything has opened. */
+const ABROAD = 0.78;
 /** The furthest a province moves when the country opens, in scene units. */
 const PARTING = 14;
 const DISTRICT_PARTING = 7;
 const DISTRICT_LIFT = 2.4;
-const FEATURED_LIFT = 5.5;
-const LAYER_GAP = 4.8;
+const FEATURED_LIFT = 1.6;
+const LAYER_GAP = 2.7;
 
 /** Height of a layer above its piece's own floor, land first. */
 export const layerHeight = (gaps: number[], layer: number) =>
   stackLevel(layer) * 0.5 +
   // The lowest gap is wider: a pin stands in it.
-  gaps.reduce((sum, g, i) => sum + (i < layer ? 0 : g * (i === 2 ? 1.3 : 1)), 0) * LAYER_GAP;
+  gaps.reduce((sum, g, i) => sum + (i < layer ? 0 : g * (i === 2 ? 1.45 : 1)), 0) * LAYER_GAP;
 
 const LAYER_EDGE = new THREE.Color();
 /** The line drawn round a piece's land. */
@@ -170,21 +175,23 @@ export function arrange({ provinces, next, districts, featured, lines }: Land, o
   const home = provinces.find((p) => p.id === FEATURED.province)!;
   lines.opacity = 0.85 * open.lines * (1 - 0.8 * open.quiet);
   for (const p of [...provinces, ...next]) {
-    const [x, z] = partedBy(p, open.provinces);
+    const abroad = next.includes(p);
+    // The countries next door stay where they are, as part of the chart.
+    const [x, z] = abroad ? [0, 0] : partedBy(p, open.provinces);
     p.group.position.set(p.centre.x + x, 0, p.centre.z + z);
     if (p === home) {
       // Its districts stand exactly where it stood, so the swap is unseen.
       p.group.visible = !isOpen;
+      seat(p);
       continue;
     }
-    const abroad = next.includes(p);
-    // The countries next door are part of the chart when the provinces leave it.
     p.group.scale.y = 1 - (1 - LYING_DOWN) * Math.max(open.quiet, abroad ? open.provinces : 0);
-    const pale = abroad ? 0.78 : 0;
+    seat(p);
+    const pale = abroad ? ABROAD + (1 - ABROAD) * open.provinces : 0;
     const veil = pale + (QUIET - pale) * open.quiet;
     for (const mesh of [p.meshes[0], wallOf(p.meshes[0])]) veilOf(mesh).value = veil;
     // Its borders go quiet with it, so words can be read over them.
-    rimOf(p).opacity = 0.55 * (1 - 0.8 * open.quiet);
+    rimOf(p).opacity = 0.55 * (1 - 0.6 * open.quiet) * (abroad ? 1 - 0.8 * open.provinces : 1);
   }
   const [hx, hz] = partedBy(home, open.provinces);
   for (const d of districts) {
@@ -203,6 +210,7 @@ export function arrange({ provinces, next, districts, featured, lines }: Land, o
     );
     // The rest of the province lies down too, so the open stack stands alone.
     if (!chosen) d.group.scale.y = 1 - (1 - LYING_DOWN) * open.lift;
+    seat(d);
     d.meshes.forEach((mesh, i) => {
       mesh.position.y = layerHeight(chosen ? open.gaps : [0, 0, 0], i);
       const veil = chosen ? 0 : QUIET * open.lift;

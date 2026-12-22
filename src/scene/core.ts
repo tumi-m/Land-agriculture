@@ -66,6 +66,8 @@ export interface SceneCore {
   castShadows: () => void;
   /** Turns the shadow light on a square of the table, `reach` each way. */
   lightUpon: (x: number, z: number, reach: number) => void;
+  /** How dark one piece's shadow is on another, 0 to 1; the table keeps its own. */
+  shadeLand: (amount: number) => void;
   /** The current hover highlight colour, refreshed when the theme flips. */
   accent: () => string;
   dispose: () => void;
@@ -106,7 +108,10 @@ export function createSceneCore({
   } catch {
     return null;
   }
-  renderer.setPixelRatio(software ? 1 : Math.min(window.devicePixelRatio, 1.75));
+  // Fewer pixels while it moves, all of them once it is still.
+  const moving = software ? 1 : Math.min(window.devicePixelRatio, 1.75);
+  const resting = software ? 1 : Math.min(window.devicePixelRatio, 3);
+  renderer.setPixelRatio(moving);
   renderer.setSize(host.clientWidth, host.clientHeight);
   renderer.shadowMap.enabled = !software;
   softenShadows();
@@ -185,6 +190,11 @@ export function createSceneCore({
   };
 
   const shade = new THREE.ShadowMaterial();
+  let tableShade = 0;
+  const shadeLand = (amount: number) => {
+    sun.shadow.intensity = amount;
+    shade.opacity = Math.min(1, tableShade / amount);
+  };
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), shade);
   floor.rotation.x = -Math.PI / 2;
   floor.position.y = -0.02;
@@ -233,7 +243,8 @@ export function createSceneCore({
     sun.color.set(light.sun);
     sun.intensity = light.sunlight;
     shade.color.set(light.shadow);
-    shade.opacity = light.shadowOpacity;
+    tableShade = light.shadowOpacity;
+    shadeLand(sun.shadow.intensity);
     setVeilColour(light.veil);
     layChart(theme);
     renderer.shadowMap.needsUpdate = true;
@@ -291,8 +302,11 @@ export function createSceneCore({
       sheet.material.opacity += Math.min(step, Math.max(-step, want - opacity));
     }
     controls.update();
+    const live = now <= activeUntil || controls.autoRotate;
+    const ratio = live ? moving : resting;
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     renderer.render(scene, camera);
-    if (now <= activeUntil || controls.autoRotate) requestFrame();
+    if (live) requestFrame();
   };
 
   const visibility = () => {
@@ -334,6 +348,7 @@ export function createSceneCore({
     wake,
     castShadows,
     lightUpon,
+    shadeLand,
     accent: () => accent,
     dispose: () => {
       disposed = true;

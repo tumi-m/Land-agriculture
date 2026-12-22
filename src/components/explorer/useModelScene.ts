@@ -35,13 +35,15 @@ import { SHADOW_REACH, createSceneCore, type SceneCore } from "@/scene/core";
 import { dress, normalTexture, veilOf } from "@/scene/materials";
 import { pieceTransforms, stageDepth } from "@/scene/depth";
 import { loadSkin, loadSliceTexture } from "@/scene/textures";
-import { SLABS } from "@/design/ramps";
+import { SCENE, SLABS } from "@/design/ramps";
 import {
   PLATE_RISE,
   buildFootprints,
+  edgeAt,
   makePiece,
   raisePiece,
   reachOf,
+  seat,
   wallOf,
   type Piece,
 } from "@/scene/pieces";
@@ -65,7 +67,11 @@ const BREATH_MS = 1900;
 const BREATH_DEPTH = 0.2;
 /** Land outside the choice lies down flat on the table; the choice stands up. */
 const RESTING_HEIGHT = 0.1;
-const NEIGHBOUR_HEIGHT = 0.4;
+const NEIGHBOUR_HEIGHT = 0.1;
+/** How far the countries next door fade into the chart. */
+const ABROAD = 0.78;
+/** What each part of a name over the border costs it, in pixels of moving. */
+const ASTRAY = 24;
 /** Empty stage kept around whatever is framed, in px. */
 const FRAME_MARGIN = 28;
 const PHONE_MARGIN = 10;
@@ -181,6 +187,8 @@ export interface ModelScene {
 interface Handles {
   frame: (options?: { direction?: THREE.Vector3; ms?: number }) => void;
   follow: () => void;
+  /** Reads again what the page covers, without moving the camera. */
+  remeasure: () => void;
   zoom: (factor: number) => void;
   orbitBy: (azimuth: number, polar: number) => void;
   drape: (textures: (THREE.Texture | null)[]) => void;
@@ -248,8 +256,35 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
 
     const dressPiece = (piece: Piece) =>
       piece.meshes.forEach((mesh, i) =>
-        dress(mesh, { map: i === 0 ? skin : rasters[i], normals }),
+        // Only the land has ridges to shade; see PLATE_RELIEF.
+        dress(mesh, { map: i === 0 ? skin : rasters[i], normals: i === 0 ? normals : null }),
       );
+    /** The points of a layer's surface that stand well clear of its edge. */
+    const inland = new WeakMap<THREE.BufferGeometry, THREE.Vector3[]>();
+    const inlandOf = (piece: Piece, geometry: THREE.BufferGeometry) => {
+      const known = inland.get(geometry);
+      if (known) return known;
+      const at = geometry.getAttribute("position");
+      const points = Array.from({ length: at.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(at, i));
+      const edge = (geometry.userData.edges as [number, number][]).map(([a]) => points[a]);
+      const clear = 0.1 * Math.min(piece.size.x, piece.size.z);
+      const kept = points.filter((p) => edge.every((e) => Math.hypot(e.x - p.x, e.z - p.z) > clear));
+      // Not kept until the real heights are in.
+      if (dem) inland.set(geometry, kept.length ? kept : points);
+      return kept.length ? kept : points;
+    };
+    /** A point on a layer's surface part of the way to its near edge. */
+    const inFront = (piece: Piece, layer: number) => {
+      const { geometry, position } = piece.meshes[layer];
+      const goal = camera.position.clone().sub(controls.target).setY(0);
+      goal.setLength(0.3 * Math.min(piece.size.x, piece.size.z));
+      const away = (p: THREE.Vector3) => Math.hypot(p.x - goal.x, p.z - goal.z);
+      return inlandOf(piece, geometry)
+        .reduce((best, p) => (away(p) < away(best) ? p : best))
+        .clone()
+        .add(position)
+        .add(piece.group.position);
+    };
     const place = (piece: Piece) => {
       piece.centre.sub(centre);
       piece.group.position.copy(piece.centre);
@@ -260,8 +295,8 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     const lesotho = makePiece("lesotho", "FS", LESOTHO, false);
     const eswatini = makePiece("eswatini", "MP", ESWATINI, false);
     const nextDoor = [lesotho, eswatini];
-    for (const { meshes } of nextDoor) veilOf(meshes[0]).value = veilOf(wallOf(meshes[0])).value = 0.78;
     [...provinces, ...nextDoor].forEach(place);
+    const provinceOf = new Map(provinces.map((p) => [p.id, p]));
     const footprints = buildFootprints(provinces);
     for (const { outline } of footprints) scene.add(outline);
     // Names stand where a cartographer would put them, not at the middle of
@@ -272,6 +307,15 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       Object.entries(PROVINCE_NAMES_AT).map(([code, at]) => [code, onMap(project(at)).sub(centre)]),
     );
     const seaAt = SEA_NAMES.map(({ id, at }) => ({ id, point: onMap(project([...at])).sub(centre) }));
+    /** Each province's outlines on the map, so its name can keep inside them. */
+    const outlines = new Map(
+      PROVINCE_SHAPES.map(({ code, geometry }) => [
+        code as string,
+        geometry.coordinates.map(([ring]) =>
+          ring.map((at) => onMap(project(at as [number, number])).sub(centre)),
+        ),
+      ]),
+    );
     /** One pin for each district with reviewed adverts, at its middle. */
     const pinned = DISTRICTS.filter((d) => noticesForDistrict(d.province, d.id).length).map(
       (d) => {
@@ -305,6 +349,8 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         normals = normalTexture(dem!);
       }
       for (const piece of [...provinces, ...nextDoor, ...districts]) dressPiece(piece);
+      for (const { meshes } of nextDoor)
+        (meshes[0].material as THREE.MeshLambertMaterial).color.set(SCENE.abroad);
       setDressed(true);
       engine.castShadows();
       frame({ ms: 0 });
@@ -386,6 +432,9 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         : latest.current.selected || window.matchMedia(COMPACT).matches
           ? 0
           : TITLE_SPACE;
+      // Where it is not, the stack stands under the words instead.
+      if (latest.current.district && !matchMedia(COMPACT).matches && insets.left + beside < words.right - 40)
+        above = Math.max(0, words.bottom - insets.top);
       offsetView();
     };
     /** Aims the camera at the middle of the space the page leaves free. */
@@ -643,10 +692,36 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     let pinsAt: THREE.Vector3[] = [];
     const nudges = new Map<string, [number, number]>();
     let lettered = new Set<string>();
+    interface Lettering {
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+    }
     /** Names are settled as the model arrives, and ride the breath as they are. */
     const riding = () => arrived < Infinity && breathing(performance.now()) && lettered.size > 0;
     /** How far a name steps aside so it does not cover a pin, in px, or null
      *  where the pins leave it no room at all. */
+    const beam = new THREE.Raycaster();
+    const level = new THREE.Plane(new THREE.Vector3(0, 1, 0));
+    const met = new THREE.Vector3();
+    /** Whether a spot on the stage is over this province, wherever it stands. */
+    const over = (piece: Piece, x: number, y: number) => {
+      const spot = new THREE.Vector2((x / el.clientWidth) * 2 - 1, 1 - (y / el.clientHeight) * 2);
+      beam.setFromCamera(spot, camera);
+      level.constant = -(piece.group.position.y + PLATE_RISE);
+      if (!beam.ray.intersectPlane(level, met)) return false;
+      met.sub(piece.group.position).add(piece.centre);
+      return (outlines.get(piece.id) ?? []).some((ring) => {
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const [a, b] = [ring[i], ring[j]];
+          if (a.z > met.z !== b.z > met.z && met.x < ((b.x - a.x) * (met.z - a.z)) / (b.z - a.z) + a.x)
+            inside = !inside;
+        }
+        return inside;
+      });
+    };
     const clearOfPins = (
       id: string,
       x: number,
@@ -654,14 +729,17 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       w: number,
       h: number,
       marks: { x: number; y: number }[],
+      names: Lettering[] = [],
+      home?: Piece,
     ): [number, number] | null => {
       if (riding()) return nudges.get(id) ?? null;
-      const room = (el.clientWidth < PHONE ? PHONE_PIN_SIZE : PIN_SIZE) / 2 + 1;
+      const room = (el.clientWidth < PHONE ? PHONE_PIN_SIZE : PIN_SIZE) / 2 + (w > 60 ? 3 : 1);
       const was = nudges.get(id) ?? [0, 0];
       let best: [number, number] = [0, 0];
       let least = Infinity;
-      for (let dy = -h; dy <= h; dy += 4)
-        for (let dx = -w * 0.5; dx <= w * 0.5; dx += w / 12) {
+      const [far, high] = [Math.max(w * 0.5, 26), Math.max(h, 26)];
+      for (let dy = -high; dy <= high; dy += w > 60 ? 4 : 2)
+        for (let dx = -far; dx <= far; dx += far / (w > 60 ? 6 : 13)) {
           // Near its own place, and near where it stands now, so a name does
           // not hop from side to side as the land turns.
           const cost = Math.hypot(dx * 0.8, dy) + 0.4 * Math.hypot(dx - was[0], dy - was[1]);
@@ -670,13 +748,29 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
             marks.some(
               (m) =>
                 Math.abs(m.x - x - dx) < w / 2 + room && Math.abs(m.y - y - dy) < h / 2 + room,
+            ) ||
+            names.some(
+              (n) =>
+                Math.abs(n.x - x - dx) < (w + n.w) / 2 + 6 && Math.abs(n.y - y - dy) < (h + n.h) / 2 + 2,
             )
           )
             continue;
-          least = cost;
+          // A name over the border names the wrong province.
+          const astray = home
+            ? [0, -0.4, 0.4].filter((k) => !over(home, x + dx, y + dy + k * h)).length * ASTRAY
+            : 0;
+          if (cost + astray >= least) continue;
+          least = cost + astray;
           best = [dx, dy];
         }
-      if (least === Infinity) {
+      // On a phone the short form is there for a name that would run out of its
+      // province at both ends.
+      const spills =
+        home &&
+        el.clientWidth < PHONE &&
+        w > 60 &&
+        [-0.42, 0.42].every((k) => !over(home, x + best[0] + k * w, y + best[1]));
+      if (least === Infinity || spills) {
         nudges.delete(id);
         return null;
       }
@@ -703,17 +797,22 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         height: el.clientHeight - insets.top - insets.bottom,
       };
       const cramped = new Set<string>();
+      const written: Lettering[] = [];
       const { shown } = placeLabels(
         pending
           .filter((entry) => entry.visible)
+          // The strongest name first, so each later one can step round it.
+          .sort((a, b) => b.rank - a.rank)
           .map((entry) => {
             const { width: w, height: h } = labelSizes.get(entry.id) ?? { width: 110, height: 24 };
             // The box includes a 44 px target; only the lettering must clear.
             if (entry.across) {
-              const aside = clearOfPins(entry.id, entry.x, entry.y + 2, w - 12, h * 0.55, marks);
+              const lettering = { w: w - 12, h: h * 0.55 };
+              const aside = clearOfPins(entry.id, entry.x, entry.y + 2, lettering.w, lettering.h, marks, written, provinceOf.get(entry.id));
               if (!aside) cramped.add(entry.id);
               entry.x += aside?.[0] ?? 0;
               entry.y += aside?.[1] ?? 0;
+              if (aside) written.push({ x: entry.x, y: entry.y + 2, ...lettering });
             }
             // Clamped before the collision test: a name pulled in from the
             // edge can land on its neighbour.
@@ -753,10 +852,21 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
           const aside =
             entry.across &&
             entry.visible &&
-            clearOfPins(`${entry.id}-short`, entry.x, entry.y, 24, 15, marks);
+            clearOfPins(
+              `${entry.id}-short`,
+              entry.x,
+              entry.y - (labelSizes.get(entry.id)?.height ?? 24) / 2,
+              22,
+              12,
+              marks,
+              written,
+              provinceOf.get(entry.id),
+            );
           if (aside) {
             entry.x += aside[0];
             entry.y += aside[1];
+            const tall = labelSizes.get(entry.id)?.height ?? 24;
+            written.push({ x: entry.x, y: entry.y - tall / 2, w: 26, h: 16 });
           }
           entry.y += entry.across
             ? (entry.node.offsetHeight - (labelSizes.get(entry.id)?.height ?? 24)) / 2
@@ -788,21 +898,11 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       const h = el.clientHeight;
       const entries = LAND_LAYERS.map((layer, i) => {
         const mesh = piece.meshes[i];
-        const at = piece.group.position.clone();
         // Where the layer's own left edge is on screen, whichever way the
         // model has been turned.
         let edge = { x: Infinity, y: 0 };
-        for (const [sx, sz] of [[-0.42, 0], [0.42, 0], [0, -0.42], [0, 0.42]]) {
-          const s = projectToScreen(
-            new THREE.Vector3(
-              at.x + sx * piece.size.x,
-              at.y + mesh.position.y + (piece.crown - 1.4),
-              at.z + sz * piece.size.z,
-            ),
-            camera,
-            w,
-            h,
-          );
+        for (const reach of reachOf(piece)) {
+          const s = projectToScreen(edgeAt(piece, i, reach), camera, w, h);
           if (s.x < edge.x) edge = s;
         }
         return { id: layer.id, visible: mesh.visible, ...edge };
@@ -813,17 +913,24 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         return;
       }
       const gap = tall + 8;
+      const lefts = entries.map((entry) => {
+        const width = sliceLabels.current.get(entry.id)?.offsetWidth ?? 0;
+        return Math.max(insets.left + 12, entry.x - 44 - width);
+      });
+      // A column that reaches the title starts under it, and one that reaches
+      // the source note stops above it.
+      const left = Math.min(...lefts);
       const ys = spacedLabels(
         entries.map((e) => e.y - gap / 2),
-        insets.top + 12,
-        h - insets.bottom - gap - 8,
+        left < words.right - 28 ? words.bottom : insets.top + 12,
+        Math.min(h - insets.bottom, left < key.right ? key.top : Infinity) - gap,
         gap,
       );
       entries.forEach((entry, i) => {
         const node = sliceLabels.current.get(entry.id);
         const line = leaders.current.get(entry.id);
         if (!node || !line) return;
-        const right = Math.max(insets.left + node.offsetWidth + 12, entry.x - 44);
+        const right = lefts[i] + node.offsetWidth;
         node.style.transform = `translate(${right - node.offsetWidth}px,${ys[i]}px)`;
         node.style.opacity = entry.visible ? "1" : "0";
         node.style.pointerEvents = entry.visible ? "auto" : "none";
@@ -831,7 +938,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         line.style.opacity = entry.visible ? "1" : "0";
         line.setAttribute("x1", String(right));
         line.setAttribute("y1", String(ys[i] + gap / 2 - 2));
-        line.setAttribute("x2", String(entry.x + 10));
+        line.setAttribute("x2", String(entry.x));
         line.setAttribute("y2", String(entry.y));
       });
     };
@@ -931,6 +1038,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         const [scale, scaling] = toward(p.group.scale.y, state.selected ? RESTING_HEIGHT : 1, speed);
         p.group.scale.y = scale;
         if (scaling || before.distanceToSquared(p.group.position) > 1e-6) moved = true;
+        seat(p);
         setVeil(p.meshes[0], state.selected ? 1 : 0, speed);
         glow(p.meshes[0], engine.accent(), hovered ? 0.1 : 0);
         const at = nameAt.get(p.id) ?? p.centre;
@@ -953,10 +1061,15 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         state.selected ? RESTING_HEIGHT : 1 - (1 - RESTING_HEIGHT) * Math.min(1, apart * 2),
         speed,
       );
-      for (const { group } of nextDoor) {
-        group.scale.y = rest;
-        group.visible = !solo;
+      for (const piece of nextDoor) {
+        piece.group.scale.y = rest;
+        piece.group.visible = !solo;
+        setVeil(piece.meshes[0], state.selected ? 1 : ABROAD + (1 - ABROAD) * Math.min(1, apart * 2), speed);
+        seat(piece);
       }
+      // A layer in its neighbour's shadow would change colour, and there the
+      // colour is the measurement.
+      engine.shadeLand(state.district ? 0.3 : 1);
       if (resting) moved = true;
       for (const { id, outline } of footprints) outline.visible = id === state.selected;
 
@@ -986,6 +1099,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         const [scale, scaling] = toward(p.group.scale.y, quiet ? NEIGHBOUR_HEIGHT : 1, speed);
         p.group.scale.y = scale;
         if (scaling) moved = true;
+        seat(p);
         p.meshes.forEach((mesh, i) => {
           const layer = LAND_LAYERS[i];
           const visible = !chosen || !store.hidden.has(layer.id);
@@ -1016,12 +1130,17 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         );
       }
 
-      // Pins ride on whatever they mark. An opened district needs none: its
-      // government land is a layer of its own, with the count on its tag.
+      // Pins ride on whatever they mark. In an opened district the pin stands
+      // on the layer it belongs to, towards the reader, where that layer shows.
       const riders = new Map(
         (state.selected ? districts : provinces).map((p) => [state.selected ? p.id : p.province, p]),
       );
-      pinsAt = state.district ? [] : pinned.flatMap((pin) => {
+      const register = LAND_LAYERS.length - 1;
+      pinsAt = state.district
+        ? chosenPiece?.meshes[register].visible && pinned.some((pin) => pin.id === state.district)
+          ? [inFront(chosenPiece, register)]
+          : []
+        : pinned.flatMap((pin) => {
           if (state.selected && pin.province !== state.selected) return [];
           const ride = riders.get(state.selected ? pin.id : pin.province);
           if (!ride) return [];
@@ -1197,6 +1316,14 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     handles.current = {
       frame,
       follow,
+      remeasure: () => {
+        const was = { beside, above, below };
+        measure();
+        // The camera was fitted to these; they change when it next moves.
+        ({ beside, above, below } = was);
+        offsetView();
+        engine.wake();
+      },
       zoom: (factor) => {
         take();
         const o = offset().multiplyScalar(factor);
@@ -1263,6 +1390,10 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     handles.current?.follow();
     core.current?.wake();
   }, [depth, peel]);
+  // The source note grows as each layer's survey arrives, and names keep clear of it.
+  useEffect(() => {
+    handles.current?.remeasure();
+  }, [relief, draped]);
   const hidden = useExplorer((s) => s.hidden);
   const isolate = useExplorer((s) => s.isolate);
   useEffect(() => {

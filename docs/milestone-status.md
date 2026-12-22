@@ -1093,3 +1093,25 @@ page and white paper plates for what is written about it.
   the nearest mapped river, dam or line.
 - M3.4 needs the field names of the CSG cadastre service, which was not
   reachable where this was built. They are not guessed.
+
+## Landed 22 Dec 2026 — second pass on the model and the film
+
+**The model**
+
+- Large landforms read first: each slope is lit partly by its own angle and
+  partly by the average of the ground round it.
+- An opened district is one raised slab over three calm, thin plates. Each
+  label's line ends on the edge of the layer it names, and the pin stands on
+  the state land plate.
+- Slabs carry a soft shade where they meet the table, on every machine.
+- Names keep clear of pins and of each other. The country next door is dimmed.
+- The sea carries depth contours and a 5 degree grid.
+- Cells with no survey reading are pale grey. They used to draw as black specks.
+- Measuring turns the map flat, so a measured line is straight.
+
+**The film**
+
+- The Cape Winelands stack is larger, with its labels in one column.
+- It says that every advert has closed, and when the last one did.
+- Shorter pins with joined shadows, wider margins, a higher closing view.
+

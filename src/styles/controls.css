@@ -260,7 +260,7 @@ button.chip[aria-pressed="true"] {
   line-height: 1.3;
 }
 .slider small {
-  margin-top: -0.2rem;
+  margin-top: 0;
   font-size: var(--t-note);
   line-height: 1.2;
   color: rgb(var(--muted));

@@ -139,6 +139,15 @@
   height: 100%;
   pointer-events: none;
 }
+.anatomy-leaders line {
+  stroke: rgb(var(--ink));
+  stroke-width: 2;
+}
+.anatomy-leaders circle {
+  fill: rgb(var(--paper));
+  stroke: rgb(var(--ink));
+  stroke-width: 2;
+}
 .anatomy-slice-label {
   position: absolute;
   z-index: 3;
@@ -197,6 +206,10 @@
   /* A province's name keeps to one line; the land is framed clear of it. */
   .anatomy-stage[data-level="province"] .stage-name {
     width: max-content;
+  }
+  /* Where the place lies in the country is on the plate with the sources. */
+  .stage-title .locator {
+    display: none;
   }
 }
 .stage-title h1 {
@@ -331,11 +344,40 @@
 }
 /* Once the land runs under it, the note needs a plate. */
 .anatomy-stage:not([data-level="country"]) .stage-key {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 1.25rem;
   width: 27rem;
   max-width: 34vw;
   padding: 0.9rem 1.25rem 0.9rem var(--gutter);
   border-radius: 0 var(--r-plate) 0 0;
   background: rgb(var(--paper));
+}
+.anatomy-stage:not([data-level="country"]) .anatomy-footnote {
+  grid-row: 2;
+  grid-column: 1;
+}
+.stage-key .locator {
+  grid-row: 2;
+  grid-column: 2;
+  align-self: center;
+}
+.anatomy-stage .stage-key > .land-key {
+  grid-column: 1 / -1;
+}
+.stage-key .locator path {
+  fill: rgb(var(--rule));
+  stroke: rgb(var(--paper));
+}
+.stage-key .locator .is-near {
+  fill: rgb(var(--muted));
+}
+.stage-key .locator .is-here {
+  fill: rgb(var(--ink));
+}
+@media (max-width: 1200px) {
+  .stage-key .locator {
+    display: none;
+  }
 }
 .anatomy-stage:not([data-level="country"]) .anatomy-footnote {
   color: rgb(var(--muted));

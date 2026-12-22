@@ -5,9 +5,9 @@
  */
 import * as THREE from "three";
 import { AbsoluteFill } from "remotion";
-import { reachOf } from "@/scene/pieces";
+import { edgeAt, reachOf } from "@/scene/pieces";
 import { FEATURED_LAYERS, NOTICE_PINS } from "./data";
-import { arrange, layerHeight, partedBy, type Land } from "./land";
+import { arrange, partedBy, type Land } from "./land";
 import { arrive, ease, onScreen, openingAt } from "./shot";
 import { SCENES, layerNamed, pinLands } from "./timeline";
 import { PALETTE } from "./theme";
@@ -15,25 +15,26 @@ import { FONTS } from "../lib/fonts";
 
 const HALO = Array.from({ length: 8 }, () => `0 0 3px ${PALETTE.landHalo}`).join(", ");
 /** Gauteng is too small to hold a name the size of the others. */
-const SIZE: Record<string, number> = { NC: 46, EC: 42, WC: 40, GP: 26, KZN: 32, MP: 29, NW: 36, LP: 38, FS: 40 };
+const SIZE: Record<string, number> = { NC: 46, EC: 38, WC: 36, GP: 25, KZN: 26, MP: 24, NW: 34, LP: 36, FS: 36 };
 
 /** Moved with the parted land, so each name keeps to its own piece: east and south. */
-const SHIFT: Record<string, [number, number]> = { LP: [2.5, 0.5], KZN: [0.6, 0], MP: [0, -1.5], GP: [0, 0] };
+const SHIFT: Record<string, [number, number]> = { LP: [2.5, 0.5], KZN: [-0.6, -3.2], MP: [0.8, -2.2], GP: [0, 0], NW: [1.4, 0.4], EC: [1.6, 0], WC: [-0.6, 0] };
 
 /** Where the layers' tags stand, and how far apart. */
-const TAG_X = 1330;
-const TAG_TOP = 222;
-const TAG_GAP = 176;
+const TAG_X = 96;
+const TAG_WIDTH = 470;
+/** Where each leader leaves its heading: just past the last word on that line. */
+const TAG_ENDS = [298, 450, 416, 285];
+const TAG_TOP = 352;
+const TAG_GAP = 146;
 
 export function Names({ land, camera, frame }: { land: Land; camera: THREE.PerspectiveCamera; frame: number }) {
   const open = openingAt(frame);
   const { country, layers, notices, process } = SCENES;
   const named = ease(frame, country.from + 40, country.from + 66) * (1 - ease(frame, layers.from - 6, layers.from + 12));
   // The pins have the land to themselves; the water keeps its names.
-  const water = Math.max(
-    named,
-    ease(frame, notices.from + 56, notices.from + 80) * (1 - ease(frame, process.from - 6, process.from + 14)),
-  );
+  const pinned = ease(frame, notices.from + 56, notices.from + 80) * (1 - ease(frame, process.from - 6, process.from + 14));
+  const water = Math.max(named, pinned);
 
   return (
     <AbsoluteFill>
@@ -69,10 +70,9 @@ export function Names({ land, camera, frame }: { land: Land; camera: THREE.Persp
       {water > 0 &&
         land.sea.map(({ name, at }) => {
           const country = land.next.find((p) => p.id === name.toLowerCase());
-          const [x, z] = country ? partedBy(country, open.provinces) : [0, 0];
-          // Parted, the provinces round them need the room for their own names.
-          const crowded = country ? 1 - open.provinces : 1;
-          const p = onScreen(camera, at.clone().add(new THREE.Vector3(x, country ? 4 : 0, z)));
+          // They keep quiet until the provinces are home again.
+          const shown = country ? pinned : water;
+          const p = onScreen(camera, at.clone().setY(country ? 4 : 0));
           return (
             <div
               key={name}
@@ -89,7 +89,7 @@ export function Names({ land, camera, frame }: { land: Land; camera: THREE.Persp
                 width: name.includes("Ocean") ? 130 : 200,
                 lineHeight: 1.05,
                 color: PALETTE.seaInk,
-                opacity: water * crowded,
+                opacity: shown,
               }}
             >
               {name}
@@ -109,7 +109,7 @@ function PinCounts({ land, camera, frame }: { land: Land; camera: THREE.Perspect
   return NOTICE_PINS.map((pin, i) => {
     const shown = arrive(frame, pinLands(i), pinLands(i) + 12);
     if (pin.ids.length < 2 || shown <= 0) return null;
-    const p = onScreen(camera, land.pins[i].clone().add(new THREE.Vector3(-0.3, 4.3, 0)));
+    const p = onScreen(camera, land.pins[i].clone().add(new THREE.Vector3(-0.2, 3.2, 0)));
     return (
       <div
         key={pin.district}
@@ -155,28 +155,28 @@ function LayerTags({ land, camera, frame }: { land: Land; camera: THREE.Perspect
     <>
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, opacity: gone }}>
         {FEATURED_LAYERS.layers.map((layer, i) => {
-          // The point of this layer's edge furthest to the right on screen.
+          // The point of this layer's cut edge furthest to the left on screen.
           const edge = reachOf(featured)
-            .map((r) =>
-              onScreen(
-                camera,
-                r.clone().add(featured.group.position).add(new THREE.Vector3(0, layerHeight(open.gaps, i), 0)),
-              ),
-            )
-            .reduce((a, b) => (b.x > a.x ? b : a));
-          const drawn = arrive(frame, layerNamed(i), layerNamed(i) + 22);
-          const y = TAG_TOP + i * TAG_GAP + 22;
-          const to = { x: edge.x + (TAG_X - 26 - edge.x) * drawn, y: edge.y + (y - edge.y) * drawn };
+            .map((r) => onScreen(camera, edgeAt(featured, i, r)))
+            .reduce((a, b) => (b.x < a.x ? b : a));
+          const drawn = arrive(frame, layerNamed(i) + 6, layerNamed(i) + 30);
+          const y = TAG_TOP + i * TAG_GAP + 21;
+          // From the heading along its own line, then down to the layer.
+          const bend = TAG_X + TAG_WIDTH;
+          const level = Math.min(1, drawn * 2);
+          const falling = Math.max(0, drawn * 2 - 1);
+          const start = TAG_ENDS[i];
+          const path = `M${start} ${y}H${start + (bend - start) * level}l${(edge.x - bend) * falling} ${(edge.y - y) * falling}`;
           return (
             <g key={layer.name} opacity={Math.min(1, drawn * 4)}>
-              <line x1={edge.x} y1={edge.y} x2={to.x} y2={to.y} stroke={PALETTE.ink} strokeWidth={2.5} />
-              <circle cx={edge.x} cy={edge.y} r={6.5} fill={PALETTE.paper} stroke={PALETTE.ink} strokeWidth={2.5} />
+              <path d={path} fill="none" stroke={PALETTE.ink} strokeWidth={2.5} strokeLinejoin="round" />
+              <circle cx={edge.x} cy={edge.y} r={6.5 * falling} fill={PALETTE.paper} stroke={PALETTE.ink} strokeWidth={2.5} />
             </g>
           );
         })}
       </svg>
       {FEATURED_LAYERS.layers.map((layer, i) => {
-        const shown = arrive(frame, layerNamed(i) + 9, layerNamed(i) + 30);
+        const shown = arrive(frame, layerNamed(i), layerNamed(i) + 18);
         return (
           <div
             key={layer.name}
@@ -184,17 +184,17 @@ function LayerTags({ land, camera, frame }: { land: Land; camera: THREE.Perspect
               position: "absolute",
               left: TAG_X,
               top: TAG_TOP + i * TAG_GAP,
-              width: 530,
+              width: TAG_WIDTH,
               opacity: shown * gone,
-              transform: `translateX(${(1 - shown) * 22}px)`,
+              transform: `translateX(${(shown - 1) * 22}px)`,
             }}
           >
-            <div style={{ fontFamily: FONTS.letter, fontWeight: 700, fontSize: 40, lineHeight: 1.1, whiteSpace: "nowrap" }}>
+            <div style={{ fontFamily: FONTS.letter, fontWeight: 700, fontSize: 38, lineHeight: 1.1, whiteSpace: "nowrap" }}>
               {layer.name}
               <Key of={layer.name} />
             </div>
-            <div style={{ fontSize: 29, lineHeight: 1.25, marginTop: 4 }}>{layer.says}</div>
-            <div style={{ fontSize: 22, marginTop: 4 }}>{layer.source}</div>
+            <div style={{ fontSize: 28, lineHeight: 1.2, marginTop: 3 }}>{layer.says}</div>
+            <div style={{ fontSize: 21, marginTop: 3 }}>{layer.source}</div>
           </div>
         );
       })}
