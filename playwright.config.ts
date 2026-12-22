@@ -25,7 +25,15 @@ export default defineConfig({
   use: {
     baseURL: running ?? "http://localhost:3100",
     launchOptions: {
-      args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+      args: [
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+        // Letters are drawn the same way on every machine. Left to each
+        // system's font settings, text alone fails the screenshots.
+        "--font-render-hinting=none",
+        "--disable-lcd-text",
+        "--force-color-profile=srgb",
+      ],
     },
   },
   webServer: running
