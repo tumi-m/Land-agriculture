@@ -3,11 +3,10 @@
 import type { ReactNode, Ref } from "react";
 import { PROVINCES } from "@/content/provinces";
 import type { FarmNotice } from "@/content/farm-notices";
-import { DISTRICTS_BY_PROVINCE } from "@/lib/geo";
+import { DISTRICTS_BY_PROVINCE, shortDistrict } from "@/lib/geo";
 import { plural } from "@/lib/format";
 import type { ProvinceCode } from "@/lib/types";
 import Locator from "@/components/explorer/Locator";
-import { shortDistrict } from "@/components/explorer/usePlace";
 import { IconArrowRight, IconChevronRight } from "@/components/ui/icons";
 
 /**

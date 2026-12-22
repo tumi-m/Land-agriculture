@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { MapInspection } from "@/lib/map-selection";
 import type { Climate } from "@/lib/climate";
@@ -11,8 +12,9 @@ import {
   type FarmNotice,
 } from "@/content/farm-notices";
 import { CADASTRE_SOURCE, parcelFor } from "@/lib/cadastre";
+import { placedNote } from "@/lib/farm-place";
 import { cx, decimal, group, sastDateTime, shortDate } from "@/lib/format";
-import { IconArrowOut } from "@/components/ui/icons";
+import { IconArrowOut, IconArrowRight } from "@/components/ui/icons";
 import Panel from "@/components/ui/Panel";
 import { Segmented } from "@/components/ui/Segmented";
 import { SourceNote } from "@/components/ui/SourceNote";
@@ -130,6 +132,9 @@ function Advert({ notice }: { notice: FarmNotice }) {
           <a className="btn" href={noticeUrl(notice)} target="_blank" rel="noreferrer">
             Read the official notice <IconArrowOut />
           </a>
+          <Link className="btn" href={`/farm/${notice.id}`}>
+            Share or print this farm <IconArrowRight />
+          </Link>
         </p>
       </section>
       <section>
@@ -166,15 +171,7 @@ function Advert({ notice }: { notice: FarmNotice }) {
               ? "Point from the notice itself. It locates the farm, not its boundary: the lease extent and the cadastral parcel still have to be confirmed with DLRRD."
               : "District location only. The farm’s position and boundary have not been matched yet. A tap on the map reads the spot you tapped, not this farm."}
         </p>
-        {notice.placedBy && notice.placedBy !== "notice" && (
-          <p className="adverts-note">
-            {notice.placedBy === "coordinates"
-              ? "The notice names no province or municipality. This farm sits in the district its printed coordinates fall inside."
-              : notice.placedBy === "municipality"
-                ? "The notice names no district. This is the district of the local municipality it does name."
-                : "The notice names no district or municipality. Only the provincial office that takes the application is known."}
-          </p>
-        )}
+        {placedNote(notice) && <p className="adverts-note">{placedNote(notice)}</p>}
         {parcel && (
           <>
             <p className="source-note">

@@ -15,6 +15,18 @@ export const SHARE_SIZE = { width: 1200, height: 630 };
 
 const asset = (file: string) => readFile(join(process.cwd(), "src/assets", file));
 
+/** The app's two typefaces, as Satori takes them. */
+export async function shareFonts() {
+  const [letter, text] = await Promise.all([
+    asset("fonts/gentium-book-plus-700.woff"),
+    asset("fonts/source-sans-3-400.woff"),
+  ]);
+  return [
+    { name: "Letter", data: letter, weight: 700 as const, style: "normal" as const },
+    { name: "Text", data: text, weight: 400 as const, style: "normal" as const },
+  ];
+}
+
 export async function shareCard({
   headline,
   subtitle,
@@ -27,11 +39,7 @@ export async function shareCard({
   figures: string[];
   source: string;
 }) {
-  const [letter, text, land] = await Promise.all([
-    asset("fonts/gentium-book-plus-700.woff"),
-    asset("fonts/source-sans-3-400.woff"),
-    asset("share/land.jpg"),
-  ]);
+  const [fonts, land] = await Promise.all([shareFonts(), asset("share/land.jpg")]);
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", background: PAGE.sea, color: PAGE.ink, fontFamily: "Text" }}>
@@ -66,10 +74,7 @@ export async function shareCard({
     ),
     {
       ...SHARE_SIZE,
-      fonts: [
-        { name: "Letter", data: letter, weight: 700, style: "normal" },
-        { name: "Text", data: text, weight: 400, style: "normal" },
-      ],
+      fonts,
     },
   );
 }

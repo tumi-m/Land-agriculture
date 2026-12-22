@@ -92,7 +92,7 @@ function Notices({ notices, withProvince = false }: { notices: FarmNotice[]; wit
     <ul className="outline-notices">
       {notices.map((n) => (
         <li key={n.id}>
-          <Link className="link" href={`/?at=notice:${n.id}&view=land`}>
+          <Link className="link" href={`/farm/${n.id}`}>
             {n.name}
           </Link>
           <small>

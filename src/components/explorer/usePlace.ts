@@ -4,13 +4,10 @@ import { useMemo } from "react";
 import { FARM_NOTICES, noticeStatus, type FarmNotice } from "@/content/farm-notices";
 import { PROVINCES } from "@/content/provinces";
 import { noticesForDistrict } from "@/lib/exploded-map";
-import { DISTRICTS_BY_PROVINCE } from "@/lib/geo";
+import { DISTRICTS_BY_PROVINCE, shortDistrict } from "@/lib/geo";
 import type { ProvinceCode } from "@/lib/types";
 import { useMountedNow } from "@/lib/useMountedNow";
 import { useExplorer, type LandLayerId, type Selection } from "@/state/explorer";
-
-export const shortDistrict = (name: string) =>
-  name.replace(/ (District|Metropolitan|Metro)( Municipality)?$/, "");
 
 /** The province a selection lies in; a farm advert names its own. */
 export function provinceOf(selection: Selection): ProvinceCode | null {

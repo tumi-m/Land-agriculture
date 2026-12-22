@@ -11,10 +11,12 @@ import "../styles/land.css";
 import "../styles/panel.css";
 import "../styles/compare.css";
 import "../styles/pages.css";
+import "../styles/farm.css";
 import "../styles/guide.css";
 import "../styles/search.css";
 import "../styles/motion.css";
 import "../styles/utilities.css";
+import "../styles/print.css";
 
 const sans = Source_Sans_3({
   subsets: ["latin"],

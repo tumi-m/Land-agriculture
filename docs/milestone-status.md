@@ -185,7 +185,8 @@ order; M2.3 and M2.4 also wait on M2.1's `pieces.ts` edits.
 | Phase | State |
 |---|---|
 | M0, M1.1–M1.3 | committed |
-| M2.3, M2.4 (layers panel, lenses), M2.5 (cadastral match), M3.1–M3.4, M4 | open |
+| M2.3, M2.4 (layers panel, lenses), M2.5 (cadastral match), M3.1–M3.4, M4.2–M4.5 | open |
+| M4.1 | landed 22 Dec 2026 |
 | M3.5 | landed 22 Dec 2026 |
 | M3.6 | height, slope and facing landed 22 Dec 2026; the rest open |
 | M2.2 | committed |
@@ -1123,3 +1124,17 @@ page and white paper plates for what is written about it.
 - The straight step south of Lesotho is the escarpment, not a seam: the drop
   drifts from 28.3 to 28.0 degrees east and is the same at every tile zoom.
 
+## Landed 22 Dec 2026 — a page for every farm (M4.1)
+
+- `/farm/[id]` for each of the 49 reviewed adverts, built ahead: what the
+  notice states, who to call, the district's rain, soil and cover, and what to
+  hand in. The outline and the map's farm card link to it; so does the sitemap.
+- The map on it marks the district. It carries a pin only where a parcel was
+  matched or the notice prints coordinates, and says which.
+- **Decision dates** run from the national decision to the signed lease,
+  counted from the closing day with the guide's own stage lengths. Labelled an
+  estimate from typical committee timings, not a promise. `src/lib/decision.ts`.
+- **Share** opens the phone's share sheet, or copies the address. Each farm
+  has its own share picture. **Print** gives at most two sheets of A4.
+- Fixed: a link to a farm on the map lost the farm off the top of the screen
+  once the heights loaded, and "Centre" kept the last place's height after a move.

@@ -8,7 +8,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { DEM_ATTRIBUTION } from "@/lib/dem";
-import { DISTRICTS_BY_PROVINCE, PROVINCE_BOXES, PROVINCE_SHAPES } from "@/lib/geo";
+import { DISTRICTS_BY_PROVINCE, PROVINCE_BOXES, PROVINCE_SHAPES, shortDistrict } from "@/lib/geo";
 import { PROVINCES, SHORT_NAMES } from "@/content/provinces";
 import { LAND_LAYERS, noticeCountLabel, noticesForDistrict, type LandLayer } from "@/lib/exploded-map";
 import { NOTICE_CHECKED, type FarmNotice } from "@/content/farm-notices";
@@ -25,7 +25,7 @@ import DistrictLayerCard from "./DistrictLayerCard";
 import Locator from "./Locator";
 import ModelDock from "./ModelDock";
 import StageTitle from "./StageTitle";
-import { shortDistrict, usePlace } from "./usePlace";
+import { usePlace } from "./usePlace";
 import { SEA_NAMES, useModelScene } from "./useModelScene";
 import { canRecordClips, recordOrbit } from "@/scene/clip";
 import DISTRICT_STATS from "@/data/district-stats.json";

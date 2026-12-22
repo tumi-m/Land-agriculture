@@ -10,7 +10,7 @@ import { IconClose, IconMenu, IconMoon, IconSearch, IconSpeaker, IconSun } from 
 
 const THEME_KEY = "all-theme";
 
-export type SitePage = "explore" | "guide" | "outline" | "verify";
+export type SitePage = "explore" | "guide" | "outline" | "verify" | "farm";
 
 const LINKS: { page: SitePage | null; href: string; label: string }[] = [
   { page: "explore", href: "/", label: "Explore land" },

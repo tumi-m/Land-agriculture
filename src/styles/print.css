@@ -1,0 +1,139 @@
+/*
+ * A farm page on paper, to take to the office: ink on white, no controls,
+ * two sheets of A4 at most.
+ */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 15mm;
+  }
+  /* The day colours, whichever theme the screen is in. */
+  :root,
+  .dark {
+    --sea: 255 255 255;
+    --sea-low: 236 236 236;
+    --sea-ink: 0 0 0;
+    --paper: 255 255 255;
+    --ink: 0 0 0;
+    --muted: 70 70 70;
+    --rule: 190 190 190;
+    --state: 166 21 95;
+    --care: 255 255 255;
+    --care-ink: 0 0 0;
+    --t-body: 10pt;
+    --t-lead: 11pt;
+    --t-small: 9pt;
+    --t-note: 8pt;
+    --t-h3: 13pt;
+    --t-h2: 15pt;
+    --t-h1: 26pt;
+  }
+  .site-header,
+  .skip-link,
+  .farm-act > :not(h2, .btn-solid),
+  .farm-more,
+  .farm-others {
+    display: none;
+  }
+  .farm {
+    min-height: 0;
+    font-size: var(--t-body);
+    line-height: 1.35;
+  }
+  .page-head,
+  .page-sheet,
+  .page > .site-footer {
+    padding: 0;
+  }
+  .farm-head {
+    grid-template-columns: minmax(0, 1fr) 58mm;
+    gap: 0 8mm;
+    padding-bottom: 5mm;
+  }
+  .farm-head h1.is-long {
+    font-size: 20pt;
+  }
+  .page-head h1 + .farm-size {
+    margin-top: 3mm;
+  }
+  .farm-head .care {
+    margin-top: 3mm;
+    padding: 2mm 3mm;
+    border: 1px solid rgb(var(--ink));
+  }
+  .farm-map {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .farm-map path,
+  .dark .farm-map path {
+    fill: rgb(var(--paper));
+    stroke: rgb(var(--muted));
+    stroke-width: 1.5;
+  }
+  .farm-map path.is-here {
+    fill: rgb(var(--ink));
+  }
+  .farm-sheet {
+    display: block;
+  }
+  .farm-act {
+    position: static;
+    display: flex;
+    gap: 3mm;
+    align-items: baseline;
+    max-width: none;
+    padding: 2.5mm 0;
+    border-block: 1px solid rgb(var(--ink));
+  }
+  .page-sheet .farm-act h2 {
+    margin: 0;
+  }
+  .farm-act .btn-solid {
+    min-height: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
+  .farm-read {
+    max-width: none;
+  }
+  .page-section,
+  .farm-read .page-section + .page-section {
+    margin-top: 6mm;
+  }
+  .farm-read section > * + * {
+    margin-top: 2mm;
+  }
+  .farm-read section > p:not(.source-note, .farm-range) {
+    max-width: none;
+  }
+  .page-section {
+    break-inside: avoid;
+  }
+  .page-section :is(h2, h3) {
+    break-after: avoid;
+  }
+  .farm-facts > div,
+  .farm-stages > li {
+    grid-template-columns: 38mm minmax(0, 1fr);
+    padding: 1.2mm 0;
+    break-inside: avoid;
+  }
+  .farm-facts dd.source-note {
+    grid-column: 2;
+  }
+  .farm-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5mm 8mm;
+  }
+  .farm-list li {
+    padding-left: 6mm;
+    break-inside: avoid;
+  }
+  .page > .site-footer {
+    margin-top: 5mm;
+    background: none;
+    color: inherit;
+  }
+}

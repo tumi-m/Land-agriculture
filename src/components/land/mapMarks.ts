@@ -6,10 +6,16 @@ import { PROVINCES, SHORT_NAMES } from "@/content/provinces";
 import { NOTICE_PARCELS, parcelFor } from "@/lib/cadastre";
 import { noticeCountLabel, noticeInDistrict } from "@/lib/exploded-map";
 import { decimal } from "@/lib/format";
-import { DISTRICTS, PROVINCE_BOXES, PROVINCE_NAMES_AT, PROVINCE_SHAPES, type DistrictShape } from "@/lib/geo";
+import {
+  DISTRICTS,
+  PROVINCE_BOXES,
+  PROVINCE_NAMES_AT,
+  PROVINCE_SHAPES,
+  shortDistrict,
+  type DistrictShape,
+} from "@/lib/geo";
 import { districtBounds } from "@/lib/terrain";
 import type { ProvinceCode } from "@/lib/types";
-import { shortDistrict } from "@/components/explorer/usePlace";
 import { placeNames, type OpenGround } from "./lettering";
 
 /** Closer than this the province names give way to the land itself. */

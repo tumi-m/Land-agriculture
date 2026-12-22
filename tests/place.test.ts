@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { provinceOf, shortDistrict } from "../src/components/explorer/usePlace";
+import { provinceOf } from "../src/components/explorer/usePlace";
+import { shortDistrict } from "../src/lib/geo";
 import { FARM_NOTICES } from "../src/content/farm-notices";
 import { PROVINCE_ORDER } from "../src/content/provinces";
 import { DISTRICTS, PROVINCE_NAMES_AT, PROVINCE_SHAPES } from "../src/lib/geo";

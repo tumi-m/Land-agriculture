@@ -38,6 +38,10 @@ export interface ProvinceShape {
   geometry: GeoJSON.MultiPolygon;
 }
 
+/** "Vhembe", for places where the word District is already said. */
+export const shortDistrict = (name: string) =>
+  name.replace(/ (District|Metropolitan|Metro)( Municipality)?$/, "");
+
 export const DISTRICTS: DistrictShape[] = feature(
   topology,
   topology.objects.districts,
