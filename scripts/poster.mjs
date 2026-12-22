@@ -7,14 +7,22 @@ import { writeFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
 const URL_BASE = process.env.POSTER_URL ?? "http://127.0.0.1:3000";
-const SIZE = { width: 1200, height: 900 };
+// A phone sees the land from higher up (presetDirection), so it has its own.
+const SHOTS = [
+  { name: "model", size: { width: 1200, height: 900 }, scale: 1 },
+  { name: "phone", size: { width: 390, height: 844 }, scale: 2 },
+];
 mkdirSync("public/poster", { recursive: true });
 
 const browser = await chromium.launch({
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 });
-const photograph = async (theme) => {
-  const page = await browser.newPage({ viewport: SIZE, reducedMotion: "reduce" });
+const photograph = async ({ name, size, scale }, theme) => {
+  const page = await browser.newPage({
+    viewport: size,
+    deviceScaleFactor: scale,
+    reducedMotion: "reduce",
+  });
   await page.addInitScript((t) => {
     localStorage.setItem("all-theme", t);
     // The scene drops its resolution on a slow machine; a photograph must not.
@@ -33,7 +41,7 @@ const photograph = async (theme) => {
       .anatomy-canvas, .anatomy-canvas * { visibility: visible !important; }
       .site-header, .stage-title, .stage-dock, .stage-key, nextjs-portal { display: none !important; }`,
   });
-  await page.setViewportSize({ width: SIZE.width, height: SIZE.height + 1 });
+  await page.setViewportSize({ width: size.width, height: size.height + 1 });
   await page.waitForTimeout(5_000);
   const shot = await page.screenshot({ omitBackground: true });
   const webp = await page.evaluate(async (png) => {
@@ -62,10 +70,11 @@ const photograph = async (theme) => {
     ink.drawImage(image, -box.left, -box.top);
     return canvas.toDataURL("image/webp", 0.8).split(",")[1];
   }, shot.toString("base64"));
-  const file = `public/poster/model-${theme}.webp`;
+  const file = `public/poster/${name}-${theme}.webp`;
   await writeFile(file, Buffer.from(webp, "base64"));
   console.log(`poster: ${file}, ${Math.round((webp.length * 0.75) / 1024)} kB`);
   await page.close();
 };
-await Promise.all([photograph("light"), photograph("dark")]);
+for (const shot of SHOTS)
+  await Promise.all([photograph(shot, "light"), photograph(shot, "dark")]);
 await browser.close();

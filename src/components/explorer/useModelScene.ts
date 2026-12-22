@@ -302,11 +302,14 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         normals = normalTexture(dem!);
       }
       for (const piece of [...provinces, lesotho, ...districts]) dressPiece(piece);
-      setRelief(grid ? "ready" : "failed");
       setDressed(true);
-      arrived = performance.now();
       engine.castShadows();
       frame({ ms: 0 });
+      // Shown once the land and its names have been drawn where they belong.
+      arrive = () => {
+        arrived = performance.now();
+        setRelief(grid ? "ready" : "failed");
+      };
     });
 
     // ── Where everything goes ───────────────────────────────────────────
@@ -576,6 +579,10 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     // (.model-poster). The model takes its place, then breathes once: the
     // provinces part and close again, which says what the slider is for.
     let arrived = Infinity;
+    let arrive: (() => void) | null = null;
+    /** Frames drawn in place before it is shown. Names are measured in one
+     *  and fitted in the next, by the camera as it was last drawn. */
+    let rehearsals = 3;
     const breathing = (now: number) =>
       !reduced &&
       now - arrived < BREATH_MS &&
@@ -633,6 +640,8 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     let pinsAt: THREE.Vector3[] = [];
     const nudges = new Map<string, [number, number]>();
     let lettered = new Set<string>();
+    /** Names are settled as the model arrives, and ride the breath as they are. */
+    const riding = () => arrived < Infinity && breathing(performance.now()) && lettered.size > 0;
     /** How far a name steps aside so it does not cover a pin, in px, or null
      *  where the pins leave it no room at all. */
     const clearOfPins = (
@@ -643,6 +652,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       h: number,
       marks: { x: number; y: number }[],
     ): [number, number] | null => {
+      if (riding()) return nudges.get(id) ?? null;
       const room = (el.clientWidth < PHONE ? PHONE_PIN_SIZE : PIN_SIZE) / 2 + 1;
       const was = nudges.get(id) ?? [0, 0];
       let best: [number, number] = [0, 0];
@@ -664,7 +674,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
           best = [dx, dy];
         }
       if (least === Infinity) {
-        if (!breathing(performance.now())) nudges.delete(id);
+        nudges.delete(id);
         return null;
       }
       const glide = reduced || !nudges.has(id) ? 1 : 0.3;
@@ -677,6 +687,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       return next;
     };
     const applyLabels = () => {
+      if (arrive && !flight) nudges.clear();
       const marks = pinsAt.map((p) => projectToScreen(p, camera, el.clientWidth, el.clientHeight));
       for (const { node, id } of pending) {
         if (node.classList.contains("is-dot")) continue;
@@ -730,8 +741,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       );
       // Names keep their form through the breath, rather than swapping for a
       // short one and back again.
-      const held = breathing(performance.now()) && lettered.size > 0;
-      const drawn = held ? lettered : new Set(shown);
+      const drawn = riding() ? lettered : new Set(shown);
       lettered = drawn;
       for (const entry of pending) {
         // The mark sits on the land itself, where the name would have pointed.
@@ -1051,6 +1061,13 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       if (moved) {
         engine.castShadows();
         engine.wake();
+      }
+      if (!flight && arrive) {
+        if (rehearsals-- > 0) engine.wake();
+        else {
+          arrive();
+          arrive = null;
+        }
       }
       if (!flight && !openingDone && now >= arrived && !breathing(now)) {
         openingDone = true;

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { settled } from "./helpers/explorer";
 
 const VIEWS = [
   { name: "phone-light", width: 390, height: 844, scheme: "light" },
@@ -18,11 +19,9 @@ for (const view of VIEWS) {
       reducedMotion: "reduce",
     });
     await page.goto("/");
-    // The first WebGL frame (or its loading state) before the shot.
-    await page
-      .locator("canvas, .stage-state")
-      .first()
-      .waitFor({ state: "visible", timeout: 20_000 });
+    // The model in its place with its names on, however slow the machine:
+    // before that the page still shows the photograph.
+    await settled(page);
     await page.waitForTimeout(600);
     // WebGL under swiftshader varies slightly between runs, so a small
     // pixel ratio is tolerated. Intentional visual changes are accepted

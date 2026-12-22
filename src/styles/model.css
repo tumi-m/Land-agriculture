@@ -431,7 +431,7 @@
    real one will: beside the title, above the dock. */
 .model-poster {
   position: absolute;
-  inset: calc(var(--header) + 3.6rem) 6.6rem 3.2rem 15.3rem;
+  inset: 5.7rem 2.3rem 1.8rem 14.2rem;
   background: url("/poster/model-light.webp") center / contain no-repeat;
   pointer-events: none;
 }
@@ -519,7 +519,7 @@
 
 @media (max-width: 900px) {
   .model-poster {
-    inset: 19rem 1.75rem calc(var(--tabs) + 7rem);
+    inset: 25.75rem 2.55rem calc(var(--tabs) + 7rem);
   }
 }
 
@@ -543,7 +543,11 @@
     width: 56px;
   }
   .model-poster {
-    inset-inline: 0.6rem;
+    inset: 18.1rem 0.6rem calc(var(--tabs) + 3.3rem);
+    background-image: url("/poster/phone-light.webp");
+  }
+  .dark .model-poster {
+    background-image: url("/poster/phone-dark.webp");
   }
   .stage-crumbs {
     margin-bottom: -0.25rem;
