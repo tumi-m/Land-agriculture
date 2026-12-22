@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DISTRICTS_BY_PROVINCE, LESOTHO, PROVINCE_SHAPES } from "../src/lib/geo";
+import { DISTRICTS_BY_PROVINCE, ESWATINI, LESOTHO, PROVINCE_SHAPES } from "../src/lib/geo";
 import { worldToLonLat, type Dem } from "../src/lib/dem";
 import { stackLevel, sliceHeight, LAND_LAYERS } from "../src/lib/exploded-map";
 import { makePiece, PLATE_RISE, raisePiece } from "../src/scene/pieces";
@@ -132,6 +132,23 @@ test("Lesotho is the gap in the boundary, not a guess", () => {
   // Published extent: 27.0–29.5° E, 30.7–28.6° S.
   assert.ok(Math.min(...lons) > 26.8 && Math.max(...lons) < 29.7);
   assert.ok(Math.min(...lats) > -30.9 && Math.max(...lats) < -28.4);
+});
+
+test("Eswatini fills the bay South Africa's boundary leaves for it, and shares that boundary", () => {
+  const ring = ESWATINI.coordinates[0];
+  assert.deepEqual(ring[0], ring[ring.length - 1]);
+  const lons = ring.map((p) => p[0]);
+  const lats = ring.map((p) => p[1]);
+  // Published extent: 30.8–32.1° E, 27.3–25.7° S.
+  assert.ok(Math.min(...lons) > 30.6 && Math.max(...lons) < 32.3);
+  assert.ok(Math.min(...lats) > -27.5 && Math.max(...lats) < -25.6);
+  // Published area: 17 364 km².
+  const twice = ring.slice(1).reduce((sum, [x, y], i) => sum + ring[i][0] * y - x * ring[i][1], 0);
+  const km2 = (Math.abs(twice) / 2) * 111.2 * 111.2 * Math.cos((26.5 * Math.PI) / 180);
+  assert.ok(Math.abs(km2 - 17364) < 1000, `${Math.round(km2)} km²`);
+  const border = new Set(PROVINCE_SHAPES.flatMap((p) => p.geometry.coordinates.flat(2)).map(String));
+  const shared = ring.filter((p) => border.has(String(p))).length;
+  assert.ok(shared > ring.length * 0.9, `${shared} of ${ring.length}`);
 });
 
 test("softening takes the needle off a lone high cell and keeps the plain", () => {

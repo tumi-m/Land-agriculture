@@ -58,7 +58,7 @@ export default function GuidePage() {
             Answer four questions to see your lease, your rent, your funding and the office that
             takes your form. Or watch{" "}
             <a className="link" href="#film">
-              the 25-second film
+              the 34-second film
             </a>
             .
           </p>

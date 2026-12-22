@@ -1,6 +1,6 @@
 {
   "composition": "Launch",
-  "seconds": 25,
+  "seconds": 34,
   "fps": 30,
   "width": 1920,
   "height": 1080,
@@ -8,8 +8,8 @@
   "review": { "contactSheetEvery": 1, "maxFrozenSeconds": 1.5 },
   "deliverables": {
     "mp4": { "maxMB": 25 },
-    "mp4-720p": { "maxMB": 12 },
-    "webm": { "maxMB": 20 },
-    "poster": { "frame": 372 }
+    "mp4-720p": { "maxMB": 5 },
+    "webm": { "maxMB": 5 },
+    "poster": { "frame": 530 }
   }
 }

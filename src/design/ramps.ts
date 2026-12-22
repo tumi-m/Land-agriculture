@@ -42,6 +42,8 @@ export const ATLAS = {
   rivers: "#73cce1",
   noticeParcelFill: "#a6155f",
   noticeParcelLine: "#a6155f",
+  measure: "#ffffff",
+  measureEdge: "#0c2630",
   background: "#162c32",
   sky: "#b4d8ed",
   horizon: "#e7ede2",
@@ -143,8 +145,6 @@ export const SCENE = {
   footprint: "#f4efe2",
   /** Quiet land, before the stage sets its own (see STAGE). */
   veil: "#cfd6d2",
-  /** The ruled floor and hairlines of the film (studio/). */
-  gridPrimary: "#24404a",
 } as const;
 
 export interface StageLight {
@@ -182,14 +182,33 @@ export const STAGE: Record<"light" | "dark", StageLight> = {
 };
 
 /**
- * Share cards (the opengraph-image files under src/app) and the studio's
- * films: the model stage's colours as literals, because neither an image
- * renderer nor a video frame reads CSS variables.
+ * The daytime page as literals, for the studio's films and the share cards:
+ * neither a video frame nor an image renderer reads CSS variables. Each one is
+ * the token of the same name in src/styles/tokens.css, and tests/ramps.test.ts
+ * holds them together.
+ */
+export const PAGE = {
+  sea: "#8fc3cf",
+  seaLow: "#74aebc",
+  seaInk: "#0b4354",
+  paper: "#ffffff",
+  raised: "#e9f2f4",
+  ink: "#0c2630",
+  muted: "#456069",
+  rule: "#c9dadf",
+  accent: "#0b586c",
+  state: "#a6155f",
+  landInk: "#1d1a10",
+  landHalo: "#efe0b4",
+} as const;
+
+/**
+ * The backdrop and lettering of a clip saved from the model (src/scene/clip.ts):
+ * literals, because a canvas reads no CSS variables.
  */
 export const CARD = {
   stageTop: "#1d5566",
   stageBottom: "#0b303c",
   ink: "#ecf4f4",
   muted: "#a9d6e0",
-  accent: "#f6e6bf",
 } as const;

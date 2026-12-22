@@ -65,6 +65,12 @@
       ],
       "outputs": ["public/data/layers/skin.webp", "public/data/layers/skin.json"]
     },
+    "bake-eswatini": {
+      "description": "Eswatini's border with Mozambique to src/data/eswatini-east.json",
+      "command": ["node", "scripts/data/bake-eswatini.mjs"],
+      "inputs": ["scripts/data/bake-eswatini.mjs"],
+      "outputs": ["src/data/eswatini-east.json"]
+    },
     "bake-ground": {
       "description": "Chart of the sea and neighbours to public/data/layers/ground-*.webp",
       "command": ["node", "scripts/data/bake-ground.mjs"],

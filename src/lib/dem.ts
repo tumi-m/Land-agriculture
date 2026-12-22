@@ -28,12 +28,12 @@ export const DEM_ATTRIBUTION =
 
 let pending: Promise<Dem | null> | null = null;
 
-async function decode(): Promise<Dem | null> {
+async function decode(base: string): Promise<Dem | null> {
   try {
     const signal = AbortSignal.timeout(10000);
     const [metaRes, imageRes] = await Promise.all([
-      fetch("/data/sa-dem.json", { signal }),
-      fetch("/data/sa-dem.png", { signal }),
+      fetch(`${base}/data/sa-dem.json`, { signal }),
+      fetch(`${base}/data/sa-dem.png`, { signal }),
     ]);
     if (!metaRes.ok || !imageRes.ok) return null;
 
@@ -68,9 +68,10 @@ async function decode(): Promise<Dem | null> {
   }
 }
 
-export function loadDem(): Promise<Dem | null> {
+/** `base` is where public/ is served from; the films in studio/ serve a copy. */
+export function loadDem(base = ""): Promise<Dem | null> {
   if (typeof window === "undefined") return Promise.resolve(null);
-  pending ??= decode();
+  pending ??= decode(base);
   return pending;
 }
 

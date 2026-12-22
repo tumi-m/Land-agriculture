@@ -5,6 +5,7 @@ import { loadDem } from "@/lib/dem";
 import {
   DISTRICTS,
   DISTRICTS_BY_PROVINCE,
+  ESWATINI,
   LESOTHO,
   MAP_HEIGHT,
   MAP_WIDTH,
@@ -88,7 +89,7 @@ export const SEA_NAMES = [
   { id: "atlantic", name: "Atlantic Ocean", at: [14.6, -28.3] },
   { id: "indian", name: "Indian Ocean", at: [31.6, -32.4] },
   { id: "lesotho", name: "Lesotho", at: [28.25, -29.6] },
-  { id: "eswatini", name: "Eswatini", at: [32.5, -25.95] },
+  { id: "eswatini", name: "Eswatini", at: [31.5, -26.55] },
   { id: "botswana", name: "Botswana", at: [23.4, -23.9] },
   { id: "zimbabwe", name: "Zimbabwe", at: [30.1, -20.6] },
   { id: "mozambique", name: "Mozambique", at: [33.3, -24.4] },
@@ -257,8 +258,10 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     };
     // Land next door: there to be seen, not to be chosen.
     const lesotho = makePiece("lesotho", "FS", LESOTHO, false);
-    veilOf(lesotho.meshes[0]).value = veilOf(wallOf(lesotho.meshes[0])).value = 0.78;
-    [...provinces, lesotho].forEach(place);
+    const eswatini = makePiece("eswatini", "MP", ESWATINI, false);
+    const nextDoor = [lesotho, eswatini];
+    for (const { meshes } of nextDoor) veilOf(meshes[0]).value = veilOf(wallOf(meshes[0])).value = 0.78;
+    [...provinces, ...nextDoor].forEach(place);
     const footprints = buildFootprints(provinces);
     for (const { outline } of footprints) scene.add(outline);
     // Names stand where a cartographer would put them, not at the middle of
@@ -298,10 +301,10 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       dem = grid && softened(grid);
       skin = surface;
       if (grid) {
-        for (const piece of [...provinces, lesotho, ...districts]) raisePiece(piece, dem!);
+        for (const piece of [...provinces, ...nextDoor, ...districts]) raisePiece(piece, dem!);
         normals = normalTexture(dem!);
       }
-      for (const piece of [...provinces, lesotho, ...districts]) dressPiece(piece);
+      for (const piece of [...provinces, ...nextDoor, ...districts]) dressPiece(piece);
       setDressed(true);
       engine.castShadows();
       frame({ ms: 0 });
@@ -945,13 +948,15 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       }
       const [rest, resting] = toward(
         lesotho.group.scale.y,
-        // As the provinces part it lies down with the rest of the chart, so it
-        // is not left standing inside the Free State.
+        // As the provinces part they lie down with the rest of the chart, so
+        // they are not left standing inside the Free State or Mpumalanga.
         state.selected ? RESTING_HEIGHT : 1 - (1 - RESTING_HEIGHT) * Math.min(1, apart * 2),
         speed,
       );
-      lesotho.group.scale.y = rest;
-      lesotho.group.visible = !solo;
+      for (const { group } of nextDoor) {
+        group.scale.y = rest;
+        group.visible = !solo;
+      }
       if (resting) moved = true;
       for (const { id, outline } of footprints) outline.visible = id === state.selected;
 
@@ -1046,8 +1051,9 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       for (const { id, point } of seaAt) {
         const node = seas.current.get(id);
         if (!node) continue;
-        // Lesotho is land, and high; the rest is lettered on the water.
-        if (id === "lesotho") point.y = lesotho.crown;
+        // Two of them are land, and high; the rest is lettered on the chart.
+        const land = nextDoor.find((piece) => piece.id === id);
+        if (land) point.y = land.crown;
         const s = projectToScreen(point, camera, el.clientWidth, el.clientHeight);
         node.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
         // Land that has moved would print its neighbours' names over itself.

@@ -21,11 +21,12 @@ const h264 = ["-c:v", "libx264", "-preset", "slow", "-pix_fmt", "yuv420p", "-mov
 /** `brief` names the entry in the brief's deliverables that caps its size. */
 const jobs: { name: string; brief: string; args: string[] }[] = [
   { name: "launch.mp4", brief: "mp4", args: [...h264, "-crf", "22"] },
-  { name: "launch-720p.mp4", brief: "mp4-720p", args: ["-vf", "scale=-2:720:flags=lanczos", ...h264, "-crf", "24"] },
+  { name: "launch-720p.mp4", brief: "mp4-720p", args: ["-vf", "scale=-2:720:flags=lanczos", ...h264, "-crf", "28"] },
   {
     name: "launch.webm",
     brief: "webm",
-    args: ["-c:v", "libvpx-vp9", "-crf", "34", "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-c:a", "libopus", "-b:a", "128k"],
+    // The guide plays it at under 900 lines, often over a metered phone line.
+    args: ["-vf", "scale=-2:900:flags=lanczos", "-c:v", "libvpx-vp9", "-crf", "42", "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-cpu-used", "3", "-c:a", "libopus", "-b:a", "96k"],
   },
 ];
 

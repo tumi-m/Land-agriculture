@@ -265,6 +265,16 @@ function roundWalls({ cap, wall }: Slab): void {
   edges.forEach((edge, e) => {
     for (const v of edge) corner.set(v, (corner.get(v) ?? new THREE.Vector2()).add(out[e]));
   });
+  // A traced coast is all small teeth. Sharing the light a few cuts along
+  // keeps its bays and loses the bright and dark hairlines between teeth.
+  for (let pass = 0; pass < 3; pass++) {
+    const shared = new Map([...corner].map(([v, n]) => [v, n.clone().normalize()]));
+    for (const [a, b] of edges) {
+      const [na, nb] = [shared.get(a)!.clone(), shared.get(b)!.clone()];
+      corner.get(a)!.normalize().add(nb);
+      corner.get(b)!.normalize().add(na);
+    }
+  }
   const normal = new Float32Array(edges.length * 18);
   edges.forEach(([a, b], e) => {
     const at = (v: number) => {

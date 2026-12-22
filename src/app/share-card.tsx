@@ -1,16 +1,19 @@
 /**
- * The image a link to the site unfurls into. Satori (through next/og) draws
- * it from the app's own numbers at build time, in the app's typefaces, with
- * the source and date under the figures as on every screen of the app.
+ * The image a link to the site unfurls into: the film's opening picture, with
+ * the page's own words set over the sea. Satori (through next/og) draws it at
+ * build time from the app's numbers, in the app's typefaces, with the source
+ * and date under the figures as on every screen of the app.
+ *
+ * The picture is a still from the studio (`npm run still` in studio/).
  */
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { CARD } from "@/design/ramps";
+import { PAGE } from "@/design/ramps";
 
 export const SHARE_SIZE = { width: 1200, height: 630 };
 
-const font = (file: string) => readFile(join(process.cwd(), "src/assets/fonts", file));
+const asset = (file: string) => readFile(join(process.cwd(), "src/assets", file));
 
 export async function shareCard({
   headline,
@@ -18,65 +21,54 @@ export async function shareCard({
   figures,
   source,
 }: {
-  headline: string;
+  /** Set as given, one line each. */
+  headline: string[];
   subtitle: string;
   figures: string[];
   source: string;
 }) {
-  const [manrope, inter] = await Promise.all([font("manrope-700.woff"), font("inter-400.woff")]);
+  const [letter, text, land] = await Promise.all([
+    asset("fonts/gentium-book-plus-700.woff"),
+    asset("fonts/source-sans-3-400.woff"),
+    asset("share/land.jpg"),
+  ]);
   return new ImageResponse(
     (
-      <div
-        style={{
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          background: `linear-gradient(160deg, ${CARD.stageTop}, ${CARD.stageBottom})`,
-          color: CARD.ink,
-          fontFamily: "Inter",
-        }}
-      >
+      <div style={{ width: "100%", height: "100%", display: "flex", background: PAGE.sea, color: PAGE.ink, fontFamily: "Text" }}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws plain images only. */}
+        <img
+          alt=""
+          src={`data:image/jpeg;base64,${land.toString("base64")}`}
+          width={SHARE_SIZE.width}
+          height={SHARE_SIZE.height}
+          style={{ position: "absolute", top: 0, left: 0 }}
+        />
         {/* Satori adds padding to a box's size, so the margin is an inset box. */}
-        <div style={{ position: "absolute", top: 64, left: 72, right: 72, bottom: 56, display: "flex", flexDirection: "column" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <div
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 11,
-                background: CARD.ink,
-                color: CARD.stageBottom,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontFamily: "Manrope",
-                fontSize: 30,
-              }}
-            >
-              A
-            </div>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <div style={{ fontFamily: "Manrope", fontSize: 27 }}>asbonge</div>
-              <div style={{ fontSize: 12, letterSpacing: 3, color: CARD.muted }}>LAND &amp; OPPORTUNITY</div>
-            </div>
+        <div style={{ position: "absolute", top: 48, left: 60, width: 440, bottom: 40, display: "flex", flexDirection: "column" }}>
+          <div style={{ fontFamily: "Letter", fontSize: 27 }}>Asbonge Land Locator</div>
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 52, fontFamily: "Letter", fontSize: 82, letterSpacing: -1.4, lineHeight: 0.98 }}>
+            {headline.map((line) => (
+              <div key={line} style={{ whiteSpace: "nowrap" }}>
+                {line}
+              </div>
+            ))}
           </div>
+          <div style={{ fontSize: 25, lineHeight: 1.3, marginTop: 24, width: 310 }}>{subtitle}</div>
           <div style={{ display: "flex", flexGrow: 1 }} />
-          <div style={{ fontFamily: "Manrope", fontSize: 88, letterSpacing: -3, lineHeight: 1 }}>{headline}</div>
-          <div style={{ fontSize: 28, color: CARD.muted, marginTop: 20, maxWidth: 900 }}>{subtitle}</div>
-          <div style={{ display: "flex", gap: 36, marginTop: 40, fontFamily: "Manrope", fontSize: 28, color: CARD.accent }}>
+          <div style={{ display: "flex", flexDirection: "column", fontFamily: "Letter", fontSize: 24, lineHeight: 1.25 }}>
             {figures.map((f) => (
               <div key={f}>{f}</div>
             ))}
           </div>
-          <div style={{ fontSize: 15, color: CARD.muted, marginTop: 12 }}>{source}</div>
+          <div style={{ fontSize: 15, lineHeight: 1.3, marginTop: 8, width: 390 }}>{source}</div>
         </div>
       </div>
     ),
     {
       ...SHARE_SIZE,
       fonts: [
-        { name: "Manrope", data: manrope, weight: 700, style: "normal" },
-        { name: "Inter", data: inter, weight: 400, style: "normal" },
+        { name: "Letter", data: letter, weight: 700, style: "normal" },
+        { name: "Text", data: text, weight: 400, style: "normal" },
       ],
     },
   );

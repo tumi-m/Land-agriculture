@@ -13,7 +13,9 @@ import { DISTRICTS, PROVINCE_SHAPES } from "@/lib/geo";
  * was made; the text is counted from the same data on every build, so if the
  * data moves on, the text says so first.
  */
-const FILM_MADE = "2026-10-14";
+const FILM_MADE = "2026-12-22";
+/** The district the film opens (studio/src/film/data.ts). */
+const OPENED = STATS.districts["cape-winelands-district"];
 
 export default function FilmTour() {
   const placement = noticePlacement();
@@ -35,7 +37,7 @@ export default function FilmTour() {
       <div className="film-tour-text">
         <h2 id="film-tour-title">The land, the notices and the wait</h2>
         <p>
-          A 25-second film. Music only, no speech: everything it says is on
+          A 34-second film. Music only, no speech: everything it says is on
           screen and written here.
         </p>
         <ol id="film-tour-summary" className="film-tour-beats">
@@ -43,10 +45,19 @@ export default function FilmTour() {
             <b>
               {PROVINCE_SHAPES.length} provinces and {DISTRICTS.length} districts
             </b>{" "}
-            fall into place in 3D.
+            come apart on the relief model.
             <SourceNote
               source="District boundaries: Code for Germany, names updated to current official names"
               date={STATS.boundaries.date}
+            />
+          </li>
+          <li>
+            <b>{OPENED.name}</b> opens into its layers: land cover, soil at pH {OPENED.soilPh.mean.toFixed(1)},{" "}
+            {OPENED.rain.mean} mm of rain a year, and {OPENED.notices.count} state land{" "}
+            {plural(OPENED.notices.count, "advert", "adverts")}.
+            <SourceNote
+              source="ESA WorldCover v200, SoilGrids 2.0, CHIRPS v2.0 and DLRRD, on a grid of about 1.7 km"
+              date={`${OPENED.landCover.date}, ${OPENED.soilPh.date}, ${OPENED.rain.date} and ${shortDate(OPENED.notices.date)}`}
             />
           </li>
           <li>

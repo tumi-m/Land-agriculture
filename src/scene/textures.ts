@@ -107,9 +107,9 @@ let skin: Promise<THREE.Texture | null> | null = null;
  * elevation, rows already in Mercator (scripts/data/bake-skin.mjs). Resolves
  * null when it does not load, and the land keeps its flat colour.
  */
-export function loadSkin(): Promise<THREE.Texture | null> {
+export function loadSkin(base = ""): Promise<THREE.Texture | null> {
   skin ??= new THREE.TextureLoader()
-    .loadAsync("/data/layers/skin.webp")
+    .loadAsync(`${base}/data/layers/skin.webp`)
     .then((texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = 8;
@@ -127,9 +127,9 @@ export const GROUND_GRID: RasterGrid = { west: 0, east: 50, south: -47, north: -
  * neighbouring countries in quiet relief (scripts/data/bake-ground.mjs).
  * Resolves null when it does not load, and the page's plain sea shows.
  */
-export function loadGround(theme: "light" | "dark"): Promise<THREE.Texture | null> {
+export function loadGround(theme: "light" | "dark", base = ""): Promise<THREE.Texture | null> {
   return new THREE.TextureLoader()
-    .loadAsync(`/data/layers/ground-${theme}.webp`)
+    .loadAsync(`${base}/data/layers/ground-${theme}.webp`)
     .then((texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.anisotropy = 8;
@@ -145,7 +145,7 @@ const cache = new Map<string, Promise<THREE.Texture | null>>();
  * spacing. Resolves null when the image does not load, so a layer simply
  * keeps its flat colour.
  */
-export function loadSliceTexture(layer: LandLayer): Promise<THREE.Texture | null> {
+export function loadSliceTexture(layer: LandLayer, base = ""): Promise<THREE.Texture | null> {
   const file = SLICE_RASTER[layer];
   if (!file) return Promise.resolve(null);
   const cached = cache.get(file);
@@ -174,7 +174,7 @@ export function loadSliceTexture(layer: LandLayer): Promise<THREE.Texture | null
       texture.colorSpace = THREE.SRGBColorSpace;
       resolve(texture);
     };
-    image.src = `/data/layers/${file}.color.png`;
+    image.src = `${base}/data/layers/${file}.color.png`;
   });
   cache.set(file, promise);
   return promise;

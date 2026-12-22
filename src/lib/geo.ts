@@ -7,6 +7,7 @@ import type {
   Topology,
 } from 'topojson-specification';
 import topo from '@/data/sa-districts.topo.json';
+import eswatiniEast from '@/data/eswatini-east.json';
 import { PROVINCES, PROVINCE_ORDER } from '@/content/provinces';
 import type { ProvinceCode } from './types';
 
@@ -61,11 +62,34 @@ export const PROVINCE_SHAPES: ProvinceShape[] = PROVINCE_ORDER.map((code) => ({
  * part of any figure here; it is drawn as quiet land so the country does
  * not have a pit in the middle.
  */
+const whole = merge(topology, districtGeometries);
 export const LESOTHO: GeoJSON.Polygon = (() => {
-  const whole = merge(topology, districtGeometries);
   const gaps = whole.coordinates.flatMap((polygon) => polygon.slice(1));
   const gap = gaps.reduce((a, b) => (b.length > a.length ? b : a), [] as GeoJSON.Position[]);
   return { type: 'Polygon', coordinates: [gap] };
+})();
+
+/**
+ * Eswatini: South Africa's own boundary on the three sides they share, so the
+ * two meet without a seam, and Natural Earth's on the side with Mozambique
+ * (scripts/data/bake-eswatini.mjs). Quiet land, like Lesotho.
+ */
+export const ESWATINI: GeoJSON.Polygon = (() => {
+  const coast = whole.coordinates
+    .map((polygon) => polygon[0].slice(0, -1))
+    .reduce((a, b) => (b.length > a.length ? b : a));
+  const nearest = ([x, y]: GeoJSON.Position) => {
+    const off = coast.map((p) => Math.hypot(p[0] - x, p[1] - y));
+    return off.indexOf(Math.min(...off));
+  };
+  const east = eswatiniEast.line;
+  const [north, south] = [nearest(east[0]), nearest(east[east.length - 1])];
+  const run = (from: number, to: number) =>
+    from <= to ? coast.slice(from, to + 1) : [...coast.slice(from), ...coast.slice(0, to + 1)];
+  // Two ways round South Africa join those points; the short one is the border.
+  const [down, up] = [run(north, south), run(south, north)];
+  const west = down.length < up.length ? down : up.reverse();
+  return { type: 'Polygon', coordinates: [[...west, ...east.slice(1, -1).reverse(), west[0]]] };
 })();
 
 export const DISTRICTS_BY_PROVINCE: Record<ProvinceCode, DistrictShape[]> = PROVINCE_ORDER.reduce(

@@ -15,6 +15,8 @@ Config.overrideWebpackConfig((config) => ({
     alias: {
       ...(config.resolve?.alias ?? {}),
       "@": path.resolve(process.cwd(), "../src"),
+      // One three.js between the film and the app's scene code, not one each.
+      three: path.resolve(process.cwd(), "node_modules/three"),
     },
   },
 }));

@@ -10,11 +10,10 @@ export const contentType = "image/png";
 
 export default function Image() {
   return shareCard({
-    headline: "Open the land.",
+    headline: ["Open", "the land."],
     subtitle: "Where South Africa’s state farmland is, what it is like, and how to apply for it.",
     figures: [
-      `${PROVINCE_SHAPES.length} provinces`,
-      `${DISTRICTS.length} districts`,
+      `${PROVINCE_SHAPES.length} provinces, ${DISTRICTS.length} districts`,
       `${FARM_NOTICES.length} lease notices reviewed`,
     ],
     source: `DLRRD 2026 state farm lease adverts, reviewed ${shortDate(NOTICE_CHECKED)}`,

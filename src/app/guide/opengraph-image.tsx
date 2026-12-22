@@ -9,9 +9,9 @@ export const contentType = "image/png";
 
 export default function Image() {
   return shareCard({
-    headline: "Apply for state farmland.",
-    subtitle: "The form, the committees it passes through, and the funding routes that follow.",
-    figures: [`${STAGES.length} stages`, `about ${TOTAL_DAYS} days to a signed lease`],
+    headline: ["Apply for", "state land."],
+    subtitle: "The form, the committees it goes to, and the funding that follows.",
+    figures: [`${STAGES.length} stages, about ${TOTAL_DAYS} days`],
     source: `Approximate stage durations from state land lease policy, reviewed ${shortDate(CONTENT_REVIEWED)}`,
   });
 }

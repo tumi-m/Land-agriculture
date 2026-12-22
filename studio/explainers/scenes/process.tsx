@@ -18,8 +18,8 @@ import {
 import { PROCESS, SOURCES } from "../../src/film/data";
 import { PALETTE } from "../../src/film/theme";
 
-const DISPLAY = "Manrope";
-const BODY = "Inter";
+const DISPLAY = "Gentium Book Plus";
+const BODY = "Source Sans 3";
 const W = 300;
 const GAP = 60;
 const xs = PROCESS.stages.map((_, i) => (i - (PROCESS.stages.length - 1) / 2) * (W + GAP));
@@ -80,8 +80,8 @@ export default makeScene2D(function* (view) {
           width={W}
           height={250}
           radius={20}
-          fill={PALETTE.stageTop}
-          stroke={PALETTE.grid}
+          fill={PALETTE.paper}
+          stroke={PALETTE.rule}
           lineWidth={3}
           layout
           direction="column"
@@ -118,7 +118,7 @@ export default makeScene2D(function* (view) {
         justifyContent="center"
         opacity={0}
       >
-        <Txt text="Your form" fontFamily={DISPLAY} fontWeight={700} fontSize={24} fill={PALETTE.stageBottom} />
+        <Txt text="Your form" fontFamily={DISPLAY} fontWeight={700} fontSize={24} fill={PALETTE.paper} />
       </Rect>
       <Txt
         ref={ending}

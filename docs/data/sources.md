@@ -21,6 +21,7 @@ a pipeline task will add.
 | Mapzen / USGS SRTM via AWS Terrain Tiles | Hillshade slice | Attribution per Tilezen | About 2.3 km, shaded | Baked: `hillshade.*` |
 | ORNL DAAC MODIS subsets (MOD13Q1) | Vegetation history (P4.8) | Free; citation requested | 250 m, 16-day | Planned; 10 dates per request |
 | OpenFreeMap (OpenMapTiles, OpenStreetMap) | Place names and roads (P4.2) | Free, attribution required | Vector | Planned |
+| Natural Earth countries | Eswatini's border with Mozambique on the model | Public domain | 1:50m | In the app |
 | Natural Earth rivers | Rivers on the model and atlas | Public domain | 1:50m | In the app |
 | Municipal Demarcation Board boundaries | Provinces and districts | Public government data | District | In the app |
 

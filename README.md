@@ -141,7 +141,7 @@ below the map behind tabs, so only one section's text is on screen at a time.
 
 The default map opens a regional view of Limpopo with satellite imagery draped over actual elevation. Select another province to fly to its landscape. Map controls provide zoom, rotation, 2D/3D pitch, satellite/relief, rivers and a provincial data overlay. The separate Compare area view uses statistical extrusion for the selected historical measure. It does not represent terrain elevation.
 
-The workspace uses Manrope and Inter with mint accents and supports light/dark themes. On phones, the map comes first and province selection and details follow below. Desktop details sit beside the map. Selecting a province carries it into the route planner; changing reference tabs preserves answers.
+The workspace sets names in Gentium Book Plus and text in Source Sans 3, on a sea-blue ground with white panels, in light and dark. On phones the details are a sheet over the map; from 901 px they stand beside it. Selecting a province carries it into the route planner; changing reference tabs preserves answers.
 
 `npm test` checks ranking, search and feed-state presentation. `npm run build:sites` builds the
 same Next.js application through OpenNext and stages a Cloudflare Worker plus public assets

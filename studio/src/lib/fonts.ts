@@ -4,19 +4,18 @@ import { staticFile } from "remotion";
 /**
  * The app's typefaces, served from public/fonts (staged by `npm run design`).
  * loadFont holds the render until each face is ready, so no frame is drawn
- * in a fallback font.
+ * in a fallback font. The italic is for water, as on a printed map.
  */
-export const FONTS = {
-  display: "Manrope",
-  body: "Inter",
-} as const;
+const LETTER = "Gentium Book Plus";
+const UI = "Source Sans 3";
+/** As CSS wants them: a name with a word that starts with a digit is quoted. */
+export const FONTS = { letter: `"${LETTER}"`, ui: `"${UI}"` } as const;
 
-export const fontFiles = {
-  display700: staticFile("fonts/manrope-700.woff"),
-  display600: staticFile("fonts/manrope-600.woff"),
-  body400: staticFile("fonts/inter-400.woff"),
-};
+const face = (family: string, file: string, weight: string, style = "normal") =>
+  void loadFont({ family, url: staticFile(`fonts/${file}.woff`), weight, style });
 
-void loadFont({ family: FONTS.display, url: fontFiles.display700, weight: "700" });
-void loadFont({ family: FONTS.display, url: fontFiles.display600, weight: "600" });
-void loadFont({ family: FONTS.body, url: fontFiles.body400, weight: "400" });
+face(LETTER, "gentium-700", "700");
+face(LETTER, "gentium-400", "400");
+face(LETTER, "gentium-400-italic", "400", "italic");
+face(UI, "source-sans-400", "400");
+face(UI, "source-sans-600", "600");

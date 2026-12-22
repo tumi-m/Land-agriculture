@@ -185,7 +185,7 @@ order; M2.3 and M2.4 also wait on M2.1's `pieces.ts` edits.
 | Phase | State |
 |---|---|
 | M0, M1.1–M1.3 | committed |
-| M2.3, M2.4 (layers panel, lenses), M2.5, M3, M4 | open |
+| M2.3, M2.4 (layers panel, lenses), M2.5 (cadastral match), M3, M4 | open |
 | M2.2 | committed |
 | M5.0–M5.2 | committed (`b48b3be`) |
 | M5.3 | committed |
@@ -1033,7 +1033,7 @@ page and white paper plates for what is written about it.
 
 - Compare states its finding as the title and shares its colours between the
   map and the bars. The guide, the outline, verify and search are rebuilt on
-  the same tokens. The film is still rendered with the earlier model.
+  the same tokens.
 
 **Known gaps**
 
@@ -1043,3 +1043,27 @@ page and white paper plates for what is written about it.
   reader yet.
 - At 360 px wide the Land view shows about a third of the screen as map while
   a sheet is open.
+
+## Landed 22 Dec 2026 — the film again, and Eswatini
+
+**The film** (`studio/`)
+
+- 34 seconds, made from the land the app draws: the same heights, land cover,
+  borders, notices and lettering. It is one camera move through one model, not
+  a set of slides. Every figure on screen carries its source.
+- It opens on the title over the relief, settles on the country with a pin for
+  every district that has adverts, opens the Cape Winelands into its layers,
+  reads the pins, and ends on what happens after an advert closes.
+- `npm run render` draws the film in four stretches at once where there is no
+  graphics card. `npm run still` takes the picture behind the share card.
+- Rapier, dotLottie, Manrope and Inter left the studio: nothing in this film
+  falls, plays a Lottie file or is lettered in those faces.
+- The guide plays the new film and dates it. The share cards use the same
+  picture and type.
+
+**The model**
+
+- Eswatini is drawn as quiet land beside Mpumalanga and KwaZulu-Natal, as
+  Lesotho already was (`scripts/data/bake-eswatini.mjs`, Natural Earth 1:50m).
+- The cut sides of the land are shaded round their corners, so a coast reads
+  as one bank and not as a row of flat strips.

@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import ffmpeg from "ffmpeg-static";
-import { DURATION, FPS, PIN_COUNT, SCENES, pinFrame } from "../src/film/timeline";
+import { DURATION, FPS, PIN_COUNT, SCENES, layerNamed, pinLands } from "../src/film/timeline";
 
 const RATE = 48_000;
 const STUDIO = join(import.meta.dirname, "..");
@@ -84,10 +84,11 @@ const sec = (frame: number) => frame / FPS;
   const seconds = DURATION / FPS;
   const left = track(seconds);
   const right = track(seconds);
-  // One chord per scene: A minor, F, C, G, A minor — calm, unresolved, then home.
+  // One chord per beat: A minor, F, D minor, C, G, A minor — calm, unresolved, then home.
   const chords: [number, number, number[]][] = [
     [SCENES.title.from, SCENES.country.from + 15, [110, 164.81, 220, 261.63]],
-    [SCENES.country.from, SCENES.notices.from + 15, [87.31, 130.81, 174.61, 220]],
+    [SCENES.country.from, SCENES.layers.from + 15, [87.31, 130.81, 174.61, 220]],
+    [SCENES.layers.from, SCENES.notices.from + 15, [73.42, 146.83, 220, 349.23]],
     [SCENES.notices.from, SCENES.process.from + 15, [130.81, 196, 261.63, 329.63]],
     [SCENES.process.from, SCENES.end.from + 15, [98, 146.83, 196, 246.94]],
     [SCENES.end.from, DURATION, [110, 164.81, 220, 329.63]],
@@ -96,16 +97,23 @@ const sec = (frame: number) => frame / FPS;
     left.pad(sec(from), sec(to), freqs, 0.22);
     right.pad(sec(from), sec(to), freqs.map((f) => f * 1.002), 0.22);
   }
-  // A soft bell where each scene lands.
+  // A soft bell where each beat begins.
   for (const scene of Object.values(SCENES)) {
     for (const [f, g] of [[440, 0.28], [880, 0.1], [1318.5, 0.05]] as const) {
       left.tone(sec(scene.from) + 0.05, f, g, 0.008, 0.35);
       right.tone(sec(scene.from) + 0.07, f, g, 0.008, 0.35);
     }
   }
+  // A step down for each layer of the open district as it is named.
+  [880, 698.46, 587.33, 440].forEach((f, i) => {
+    for (const side of [left, right]) {
+      side.tone(sec(layerNamed(i)) + 0.05, f, 0.16, 0.006, 0.22);
+      side.tone(sec(layerNamed(i)) + 0.05, f * 2, 0.04, 0.006, 0.12);
+    }
+  });
   // A tick for every notice pin as it lands, panned west to east.
   for (let i = 0; i < PIN_COUNT; i++) {
-    const at = sec(pinFrame(i) + 12);
+    const at = sec(pinLands(i));
     const pan = PIN_COUNT > 1 ? i / (PIN_COUNT - 1) : 0.5;
     left.tone(at, 1760, 0.12 * (1 - pan * 0.7), 0.002, 0.05);
     right.tone(at, 1760, 0.12 * (0.3 + pan * 0.7), 0.002, 0.05);
