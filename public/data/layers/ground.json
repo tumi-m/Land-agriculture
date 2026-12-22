@@ -1,0 +1,49 @@
+{
+  "layer": "ground",
+  "west": 0,
+  "east": 50,
+  "south": -47,
+  "north": -12,
+  "width": 2400,
+  "height": 1982,
+  "projection": "Mercator rows",
+  "resolution": "about 2 km",
+  "source": "Mapzen Terrain Tiles (land: SRTM, sea floor: ETOPO1); borders Natural Earth 1:50m",
+  "steps": [
+    0,
+    200,
+    1000,
+    2500,
+    4000
+  ],
+  "tints": {
+    "light": {
+      "sea": [
+        "#b3d9df",
+        "#a3cfd8",
+        "#99c9d3",
+        "#8fc3cf",
+        "#88bdca"
+      ],
+      "land": "#c3d6d3",
+      "landLight": "#dbe7e2",
+      "landShade": "#a3bfc0",
+      "border": "#6f979d",
+      "relief": 1.5
+    },
+    "dark": {
+      "sea": [
+        "#1f5564",
+        "#1a4c5b",
+        "#164554",
+        "#123f4d",
+        "#0f3946"
+      ],
+      "land": "#2a4a53",
+      "landLight": "#365a63",
+      "landShade": "#1e3c46",
+      "border": "#5d8089",
+      "relief": 1.5
+    }
+  }
+}

@@ -1,12 +1,13 @@
 /**
  * Bakes the model's surface: ESA WorldCover land cover in natural tints,
- * with the shape of the land shaded in and the major rivers drawn on, so the relief model looks like
- * the ground it stands for instead of a flat slab.
+ * with the shape of the land shaded in and the major rivers drawn on, so the
+ * relief model looks like the ground it stands for instead of a flat slab.
  *
  *   node scripts/data/bake-skin.mjs
  *
- * Nothing is fetched. It reads the land-cover classes and the elevation grid
- * already baked into public/data, and writes
+ * It reads the land-cover classes already baked into public/data and
+ * elevation tiles four times finer than the grid the model stands on (cached
+ * by terrarium.mjs), and writes
  *   public/data/layers/skin.webp   the surface, rows spaced in Mercator, so
  *                                  a coordinate linear in the scene is exact
  *   public/data/layers/skin.json   bounds, size, sources, dates, the tints
@@ -17,14 +18,14 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
+import { blur, elevation, hillshade } from "./terrarium.mjs";
 
 const LAYERS = "public/data/layers";
-const WIDTH = 1600;
+const WIDTH = 2800;
 const NODATA = 65535;
 const WATER = 80;
 
 const cover = JSON.parse(readFileSync(`${LAYERS}/landcover.json`, "utf8"));
-const demMeta = JSON.parse(readFileSync("public/data/sa-dem.json", "utf8"));
 const { tints } = JSON.parse(readFileSync("scripts/data/raster-colors.json", "utf8")).landcover;
 
 async function twoByte(path, step, offset) {
@@ -36,7 +37,6 @@ async function twoByte(path, step, offset) {
 }
 
 const classes = await twoByte(`${LAYERS}/landcover.values.png`, 1, 0);
-const dem = await twoByte("public/data/sa-dem.png", demMeta.step, demMeta.offset);
 
 const rivers = JSON.parse(readFileSync("src/data/sa-rivers.json", "utf8"));
 
@@ -83,27 +83,6 @@ function fillSea({ w, h, v }) {
   return { w, h, v: out };
 }
 
-function blur({ w, h, v }, sigma) {
-  const r = Math.ceil(sigma * 3);
-  const k = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * sigma ** 2)));
-  const sum = k.reduce((a, b) => a + b);
-  const pass = (src, dx, dy) => {
-    const out = new Float32Array(src.length);
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++) {
-        let t = 0;
-        for (let i = -r; i <= r; i++) {
-          const X = Math.min(w - 1, Math.max(0, x + i * dx));
-          const Y = Math.min(h - 1, Math.max(0, y + i * dy));
-          t += src[Y * w + X] * k[i + r];
-        }
-        out[y * w + x] = t / sum;
-      }
-    return out;
-  };
-  return { w, h, v: pass(pass(v, 1, 0), 0, 1) };
-}
-
 const toLinear = (c) => (c / 255) ** 2.2;
 const toSrgb = (c) => Math.round(Math.min(1, Math.max(0, c)) ** (1 / 2.2) * 255);
 const land = fillSea(classes);
@@ -139,23 +118,39 @@ const at = ({ w, h, v }, u, t) => {
   );
 };
 
-const wide = blur(dem, 6.3);
-const near = blur(dem, 1.8);
+/** Ground covered by one pixel, in metres, at the middle of the country. */
+const CELL = ((east - west) * 111_320 * Math.cos((29 * Math.PI) / 180)) / WIDTH;
+const heights = await elevation({ west, east, south, north }, 8, WIDTH);
+for (let i = 0; i < heights.v.length; i++) heights.v[i] = Math.max(0, heights.v[i]);
+const ground = blur(heights, 0.8);
+const near = blur(ground, 5);
+const wide = blur(ground, 24);
+// The scene lights the model from its own elevation grid, one cell every
+// 2.3 km. What the finer tiles know beyond that is baked in here, as the
+// ratio of the two shadings under the scene's sun, which never moves.
+const DRAMA = 9;
+const fine = hillshade(ground, CELL, DRAMA);
+const coarse = hillshade(blur(ground, 2.4), CELL, DRAMA);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+// Shade cools and light warms, as they do under a real sky: red falls away
+// faster than blue in the shadows, and climbs faster in the sun.
+const CAST = [1.16, 1.02, 0.76];
 const pixels = Buffer.alloc(WIDTH * height * 3);
 for (let y = 0; y < height; y++) {
   const t = (north - latitude(y)) / (north - south);
   for (let x = 0; x < WIDTH; x++) {
     const u = (x + 0.5) / WIDTH;
-    const metres = at(dem, u, t);
+    const i = Math.min(heights.h - 1, y) * WIDTH + x;
+    const metres = ground.v[i];
     // Valleys darker and ridges lighter than their surroundings, at two
-    // scales: shading that stays right whichever way the model is turned.
+    // scales, on top of the fine shading.
     const shade =
-      clamp(1 + (metres - at(wide, u, t)) / 520, 0.72, 1.18) *
-      clamp(1 + (metres - at(near, u, t)) / 420, 0.78, 1.16) *
-      (0.9 + 0.16 * clamp(metres / 2400, 0, 1));
+      clamp(1 + (metres - wide.v[i]) / 1100, 0.84, 1.1) *
+      clamp(1 + (metres - near.v[i]) / 700, 0.82, 1.14) *
+      clamp(((fine.v[i] + 0.16) / (coarse.v[i] + 0.16)) ** 0.95, 0.55, 1.45) *
+      (0.94 + 0.12 * clamp(metres / 2400, 0, 1));
     for (let c = 0; c < 3; c++)
-      pixels[(y * WIDTH + x) * 3 + c] = toSrgb(at(channels[c], u, t) * shade);
+      pixels[(y * WIDTH + x) * 3 + c] = toSrgb(at(channels[c], u, t) * shade ** CAST[c]);
   }
 }
 // The major rivers are drawn into the surface, so they lie on the land and
@@ -173,11 +168,11 @@ const paths = rivers.features.flatMap(({ geometry: g }) =>
   ),
 );
 const water = Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}"><g fill="none" stroke="${tints["80"]}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${paths.join("")}</g></svg>`,
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}"><g fill="none" stroke="${tints["80"]}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">${paths.join("")}</g></svg>`,
 );
 const info = await sharp(pixels, { raw: { width: WIDTH, height, channels: 3 } })
   .composite([{ input: water }])
-  .webp({ quality: 80 })
+  .webp({ quality: 76 })
   .toFile(`${LAYERS}/skin.webp`);
 writeFileSync(
   `${LAYERS}/skin.json`,
@@ -191,7 +186,7 @@ writeFileSync(
       width: WIDTH,
       height,
       projection: "Mercator rows",
-      resolution: "land cover on a grid under 2 km, shaded with elevation on a ~2.3 km grid",
+      resolution: "land cover on a grid under 2 km, shaded with elevation on a ~0.6 km grid",
       source: `${cover.source}; elevation Mapzen / USGS / SRTM; rivers Natural Earth`,
       licence: cover.licence,
       date: cover.date,
