@@ -65,7 +65,7 @@ async function testVector(): Promise<RoundReceipt> {
 }
 
 async function paste(page: import("@playwright/test").Page, receipt: unknown) {
-  await page.getByLabel("Receipt (JSON)").fill(JSON.stringify(receipt));
+  await page.getByLabel("The receipt").fill(JSON.stringify(receipt));
   await page.getByRole("button", { name: "Check this receipt" }).click();
 }
 
@@ -118,7 +118,7 @@ test("unreadable text is refused with a message a person can act on", async ({
   page,
 }) => {
   await page.goto("/verify");
-  await page.getByLabel("Receipt (JSON)").fill("hello");
+  await page.getByLabel("The receipt").fill("hello");
   await page.getByRole("button", { name: "Check this receipt" }).click();
   await expect(page.locator('p[role="alert"]')).toContainText("not JSON");
   await expect(

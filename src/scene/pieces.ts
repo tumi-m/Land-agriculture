@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import { LAND_LAYERS, sliceHeight, stackLevel } from "@/lib/exploded-map";
 import type { Dem } from "@/lib/dem";
-import { SCENE } from "@/design/ramps";
+import { SCENE, SLABS } from "@/design/ramps";
 import type { ProvinceCode } from "@/lib/types";
 import { capMaterial, wallMaterial } from "./materials";
 import {
@@ -35,11 +35,13 @@ export interface Piece {
   /** Height of the land at the middle of the piece, for its name to stand on. */
   crown: number;
   slabs: { slab: Slab; options: SlabOptions }[];
+  /** The outermost points of its surface, for framing. See `reachOf`. */
+  reach?: THREE.Vector3[];
 }
 
 /** How long an edge may be before it is split, in scene units (1 ≈ 16 km). */
-const PROVINCE_EDGE = 0.8;
-const DISTRICT_EDGE = 0.5;
+const PROVINCE_EDGE = 0.5;
+const DISTRICT_EDGE = 0.36;
 /** How thick a lifted layer is. The base layer runs down to the floor. */
 const SHEET_THICKNESS = 0.42;
 
@@ -75,8 +77,8 @@ export function makePiece(
     const level = stackLevel(i);
     const { slab } = slabs[stack && level > 0 ? 1 : 0];
     const userData = { id, province, layer: layer.id };
-    const cap = new THREE.Mesh(slab.cap, capMaterial(stack ? layer.colour : SCENE.modelBase));
-    const wall = new THREE.Mesh(slab.wall, wallMaterial(stack ? layer.colour : SCENE.earth));
+    const cap = new THREE.Mesh(slab.cap, capMaterial(stack ? SLABS[layer.id] : SCENE.modelBase));
+    const wall = new THREE.Mesh(slab.wall, wallMaterial(stack ? SLABS[layer.id] : SCENE.earth));
     cap.castShadow = cap.receiveShadow = true;
     wall.castShadow = wall.receiveShadow = true;
     cap.position.y = stack ? sliceHeight(level, 0) : 0;
@@ -119,6 +121,32 @@ export function wallOf(mesh: THREE.Mesh): THREE.Mesh {
 export function raisePiece(piece: Piece, dem: Dem): void {
   for (const { slab, options } of piece.slabs) raiseSlab(slab, dem, options);
   piece.crown = PLATE_RISE + landHeight(dem, piece.origin.x, piece.origin.z);
+  piece.reach = undefined;
+}
+
+const BEARINGS = Array.from({ length: 24 }, (_, i) => {
+  const angle = (i / 24) * 2 * Math.PI;
+  return [Math.cos(angle), Math.sin(angle)] as const;
+});
+
+/**
+ * The points a piece's surface goes out to on every side, and its summit,
+ * measured from its middle. A frame drawn round these fits the land itself;
+ * one drawn round its box leaves room for corners with nothing in them.
+ */
+export function reachOf(piece: Piece): THREE.Vector3[] {
+  if (piece.reach) return piece.reach;
+  const at = piece.meshes[0].geometry.getAttribute("position");
+  const furthest = [...BEARINGS, null].map((bearing) => {
+    let best = 0;
+    let most = -Infinity;
+    for (let i = 0; i < at.count; i++) {
+      const out = bearing ? at.getX(i) * bearing[0] + at.getZ(i) * bearing[1] : at.getY(i);
+      if (out > most) [best, most] = [i, out];
+    }
+    return new THREE.Vector3().fromBufferAttribute(at, best);
+  });
+  return (piece.reach = furthest);
 }
 
 /** The faint outline that marks where the selected province sits in the country. */

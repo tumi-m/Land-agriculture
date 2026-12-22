@@ -55,6 +55,7 @@
       "command": ["node", "scripts/data/bake-skin.mjs"],
       "inputs": [
         "scripts/data/bake-skin.mjs",
+        "scripts/data/terrarium.mjs",
         "scripts/data/raster-colors.json",
         "src/data/sa-rivers.json",
         "public/data/sa-dem.png",
@@ -63,6 +64,20 @@
         "public/data/layers/landcover.json"
       ],
       "outputs": ["public/data/layers/skin.webp", "public/data/layers/skin.json"]
+    },
+    "bake-ground": {
+      "description": "Chart of the sea and neighbours to public/data/layers/ground-*.webp",
+      "command": ["node", "scripts/data/bake-ground.mjs"],
+      "inputs": [
+        "scripts/data/bake-ground.mjs",
+        "scripts/data/terrarium.mjs",
+        "scripts/data/raster-colors.json"
+      ],
+      "outputs": [
+        "public/data/layers/ground-light.webp",
+        "public/data/layers/ground-dark.webp",
+        "public/data/layers/ground.json"
+      ]
     },
     "district-stats": {
       "description": "District statistics to src/data/district-stats.json",

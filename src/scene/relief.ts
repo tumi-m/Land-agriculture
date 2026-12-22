@@ -21,11 +21,32 @@ import { elevationAt, worldToLonLat, type Dem } from "@/lib/dem";
 import { sceneBounds, sceneUv } from "./textures";
 
 /** How many times life size heights are drawn, against the horizontal scale. */
-export const MODEL_EXAGGERATION = 22;
+export const MODEL_EXAGGERATION = 17;
 /** The scene spans ~100 units for ~1600 km. */
 export const UNITS_PER_METRE = (100 / 1_600_000) * MODEL_EXAGGERATION;
 /** Ground under sea level's own surface, so the coast still has an edge. */
 export const BASE_THICKNESS = 0.7;
+
+/**
+ * The grid the land is modelled on: each height averaged with its neighbours,
+ * nearest counting most. Drawn this much taller than life, a single high cell
+ * on an escarpment is a needle; the fine detail is in the skin's shading.
+ */
+export function softened(dem: Dem): Dem {
+  const { width, height, metres } = dem;
+  const pass = (from: Float32Array, step: number, along: (i: number) => [number, number]) => {
+    const to = new Float32Array(from.length);
+    for (let i = 0; i < from.length; i++) {
+      const [at, last] = along(i);
+      const before = from[at > 0 ? i - step : i];
+      const after = from[at < last ? i + step : i];
+      to[i] = (before + 2 * from[i] + after) / 4;
+    }
+    return to;
+  };
+  const across = pass(metres, 1, (i) => [i % width, width - 1]);
+  return { ...dem, metres: pass(across, width, (i) => [Math.floor(i / width), height - 1]) };
+}
 
 export interface Surface {
   /** x, z pairs in scene space. */
@@ -172,7 +193,7 @@ export function makeSlab(surface: Surface, options: SlabOptions): Slab {
   const shade = new Float32Array(edges.length * 18);
   // Lit at the lip and darker at the foot, so a cut edge reads as depth.
   for (let e = 0; e < edges.length; e++)
-    [0.62, 0.62, 1, 0.62, 1, 1].forEach((s, v) => shade.fill(s, (e * 6 + v) * 3, (e * 6 + v) * 3 + 3));
+    [0.74, 0.74, 1, 0.74, 1, 1].forEach((s, v) => shade.fill(s, (e * 6 + v) * 3, (e * 6 + v) * 3 + 3));
   wall.setAttribute("color", new THREE.BufferAttribute(shade, 3));
   const rim = new THREE.BufferGeometry();
   rim.setAttribute(
@@ -216,9 +237,44 @@ export function raiseSlab(slab: Slab, dem: Dem | null, options: SlabOptions): vo
   });
   side.needsUpdate = true;
   line.needsUpdate = true;
-  wall.computeVertexNormals();
+  roundWalls(slab);
   wall.computeBoundingSphere();
   rim.computeBoundingSphere();
+}
+
+/**
+ * How much of the drawn slope the light sees. Lit at its full exaggerated
+ * steepness every hill has a black side; a shaded map keeps its slopes gentle
+ * so the colours underneath can still be read.
+ */
+const SLOPE_SHARE = 0.55;
+
+/**
+ * Lights a wall as one winding surface. Lit face by face, a coast of short
+ * straight cuts flickers between light and dark like a fan; here each corner
+ * takes the direction halfway between its two faces, unless it is a real one.
+ */
+function roundWalls({ cap, wall }: Slab): void {
+  const top = cap.getAttribute("position");
+  const edges = cap.userData.edges as [number, number][];
+  const out = edges.map(([a, b]) => {
+    const n = new THREE.Vector2(top.getZ(a) - top.getZ(b), top.getX(b) - top.getX(a));
+    return n.normalize();
+  });
+  const corner = new Map<number, THREE.Vector2>();
+  edges.forEach((edge, e) => {
+    for (const v of edge) corner.set(v, (corner.get(v) ?? new THREE.Vector2()).add(out[e]));
+  });
+  const normal = new Float32Array(edges.length * 18);
+  edges.forEach(([a, b], e) => {
+    const at = (v: number) => {
+      const mean = corner.get(v)!.clone().normalize();
+      return mean.dot(out[e]) > 0.5 ? mean : out[e];
+    };
+    const [na, nb] = [at(a), at(b)];
+    [na, nb, nb, na, nb, na].forEach((n, i) => normal.set([n.x, 0, n.y], (e * 6 + i) * 3));
+  });
+  wall.setAttribute("normal", new THREE.BufferAttribute(normal, 3));
 }
 
 /**
@@ -246,7 +302,7 @@ export function reliefNormals(dem: Dem): { data: Uint8Array<ArrayBuffer>; width:
         dem.metres[y * width + x] * (1 - t) + dem.metres[(y + 1) * width + x] * t;
   }
   const data = new Uint8Array(width * height * 4);
-  const scale = UNITS_PER_METRE / (2 * cell);
+  const scale = (UNITS_PER_METRE * SLOPE_SHARE) / (2 * cell);
   for (let row = 0; row < height; row++)
     for (let x = 0; x < width; x++) {
       const at = (X: number, Y: number) =>

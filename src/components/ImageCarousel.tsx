@@ -152,7 +152,7 @@ export default function ImageCarousel({
                 aria-current={i === index}
                 className={cx(
                   'h-1.5 w-8 transition-colors duration-150',
-                  i === index ? 'bg-clay' : 'bg-rule hover:bg-faint',
+                  i === index ? 'bg-accent' : 'bg-rule hover:bg-faint',
                 )}
               />
             ))}

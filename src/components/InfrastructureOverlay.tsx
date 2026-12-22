@@ -1,12 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type {
   Map as LibreMap,
   GeoJSONSource,
   MapMouseEvent,
 } from "maplibre-gl";
 import {
-  INFRASTRUCTURE,
   INFRA_LAYER_IDS,
   EMPTY_FEATURES,
   parseInfrastructureBounds,
@@ -17,8 +16,13 @@ import {
   addLayerDefs,
   removeLayerDefs,
 } from "@/map/layers";
-import { decimal } from "@/lib/format";
-import { IconArrowOut, IconClose } from "@/components/ui/icons";
+import { plural } from "@/lib/format";
+
+const features = (n: number) => `${n} mapped ${plural(n, "feature")}`;
+
+/** What the source recorded about one mapped river, dam or power line. */
+export type InfrastructureFeature = Record<string, unknown> & { kind: InfrastructureKind };
+
 export function infrastructureHit(
   map: LibreMap,
   point: MapMouseEvent["point"],
@@ -34,6 +38,12 @@ export function infrastructureHit(
       )[0]
     : undefined;
 }
+
+/**
+ * Rivers, dams and power lines for the box on screen, once it is small
+ * enough to ask for. Draws nothing itself: what is tapped is read in the
+ * panel, and how the loading went is said in the map's margin.
+ */
 export default function InfrastructureOverlay({
   map,
   water,
@@ -48,11 +58,9 @@ export default function InfrastructureOverlay({
   power: boolean;
   paused: boolean;
   retry: number;
-  onSelect: () => void;
+  onSelect: (feature: InfrastructureFeature) => void;
   onStatus: (status: string) => void;
 }) {
-  const [selected, setSelected] = useState<Record<string, unknown> | null>(null);
-
   // The layers belong to the map, not to the toggles. Keying this on `map`
   // alone means switching a layer off no longer removes and re-adds three
   // sources and three layers — that rebuild was visible as a flicker, and it
@@ -73,10 +81,7 @@ export default function InfrastructureOverlay({
     const kinds: InfrastructureKind[] = ["rivers", "dams", "power"];
     const choose = (e: MapMouseEvent) => {
       const f = infrastructureHit(map, e.point);
-      if (f) {
-        setSelected(f.properties);
-        onSelect();
-      }
+      if (f) onSelect(f.properties as InfrastructureFeature);
     };
     map.on("click", choose);
     const refresh = () => {
@@ -91,12 +96,12 @@ export default function InfrastructureOverlay({
         );
       if (paused) {
         clear();
-        onStatus("Save data · local features paused");
+        onStatus("Rivers, dams and power lines are off while saving data");
         return;
       }
       if (!water && !power) {
         clear();
-        onStatus("Local infrastructure layers off");
+        onStatus("Rivers, dams and power lines are off");
         return;
       }
       const b = map.getBounds();
@@ -112,10 +117,10 @@ export default function InfrastructureOverlay({
         bounds = parseInfrastructureBounds(values.join(","));
       } catch {
         clear();
-        onStatus("Zoom closer for rivers, dams & power lines");
+        onStatus("Zoom in to see water and power lines");
         return;
       }
-      onStatus("Loading local infrastructure…");
+      onStatus("Loading rivers, dams and power lines…");
       timer = setTimeout(async () => {
         controller = new AbortController();
         const signal = controller.signal;
@@ -146,12 +151,12 @@ export default function InfrastructureOverlay({
         if (!stopped && request === generation && !signal.aborted)
           onStatus(
             failures
-              ? `${count} local features · ${failures} source${failures === 1 ? "" : "s"} unavailable; retry in Map layers`
+              ? `${features(count)} drawn. ${failures} ${plural(failures, "source")} did not answer: try again in Map layers`
               : limited
-                ? `${count} local features · partial coverage, zoom closer`
+                ? `${features(count)} drawn, not all of them. Zoom in for the rest`
                 : count
-                  ? `${count} mapped local features · tap to inspect`
-                  : "No features returned here · source coverage may be incomplete",
+                  ? `${features(count)} drawn. Tap one to read it`
+                  : "No rivers, dams or power lines recorded here. The sources may be incomplete",
           );
       }, 650);
     };
@@ -166,74 +171,5 @@ export default function InfrastructureOverlay({
       map.off("click", choose);
     };
   }, [map, water, power, paused, retry, onSelect, onStatus]);
-  useEffect(() => {
-    const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && selected) {
-        event.stopImmediatePropagation();
-        setSelected(null);
-      }
-    };
-    window.addEventListener("keydown", close, true);
-    return () => window.removeEventListener("keydown", close, true);
-  }, [selected]);
-  useEffect(() => {
-    if (selected && (paused || (selected.kind === "power" ? !power : !water)))
-      setSelected(null);
-  }, [paused, power, water, selected]);
-  const source = selected
-    ? INFRASTRUCTURE[selected.kind as InfrastructureKind]
-    : null;
-  return (
-    <>
-      {selected && source && (
-        <aside
-          className="infrastructure-card"
-          aria-label="Selected infrastructure"
-        >
-          <div className="infrastructure-card-head">
-            <strong>{String(selected.name ?? "")}</strong>
-            <button
-              onClick={() => setSelected(null)}
-              aria-label="Close infrastructure information"
-            >
-              Close <IconClose />
-            </button>
-          </div>
-          <p>
-            {source.name}
-            {selected.classification
-              ? ` · ${String(selected.classification)}`
-              : ""}
-          </p>
-          {selected.voltage !== null && selected.voltage !== undefined && (
-            <p>
-              Recorded voltage: {String(selected.voltage)} (source units
-              unspecified)
-            </p>
-          )}
-          {selected.hectares !== null && selected.hectares !== undefined && (
-            <p>
-              Mapped area:{" "}
-              {decimal(Number(selected.hectares), 2)}{" "}
-              ha
-            </p>
-          )}
-          {typeof selected.status === "string" && selected.status !== "" && (
-            <p>Recorded status: {selected.status}</p>
-          )}
-          <p>{source.note}</p>
-          <a href={source.url} target="_blank" rel="noreferrer">
-            {source.credit} <IconArrowOut />
-          </a>
-          <small>
-            Dataset updated {source.updated}.{" "}
-            {selected.sourceYear
-              ? `Source map year ${String(selected.sourceYear)}.`
-              : ""}{" "}
-            Not live conditions.
-          </small>
-        </aside>
-      )}
-    </>
-  );
+  return null;
 }

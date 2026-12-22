@@ -31,7 +31,7 @@ Next.js 15 (App Router), React 19, TypeScript strict, Tailwind 3. three.js for t
 - `src/scene/` Model view. Pure functions (depth, labels, handoff, uv) have unit tests; React wrappers stay thin.
 - `src/map/layers/` every map layer as a `LayerDef`. Never call `addLayer` in a component.
 - `src/components/explorer/` shell, sheets and inspect cards (a registry by selection kind).
-- `src/components/ui/` primitives: Sheet, Stat, SourceNote, Legend, Slider, Switch, Segmented, IconButton, Chip.
+- `src/components/ui/` primitives: Panel, Segmented, Switch, SourceNote, icons.
 - `src/features/photos/` photo reducer, image processing, PhotoStore interface.
 - `src/app/api/` every external call: validate input (South African bounds), time out within 10 s, cap payload size, set cache headers, return a message a person can act on.
 - `src/content/` and `src/data/` facts only, each with a source. `scripts/` build-time pipelines.

@@ -58,7 +58,7 @@ function hits(a: Rect, b: Rect, pad: number): boolean {
  * of labels covers proportionally more of the land.
  */
 export function labelCap(stageWidth: number): number {
-  return stageWidth < 700 ? 10 : 20;
+  return stageWidth < 700 ? 12 : 20;
 }
 
 /** Ranks a label. Selected outranks hovered, which outranks plain size. */

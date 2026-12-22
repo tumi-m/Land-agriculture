@@ -1,57 +1,134 @@
-/* One token set for the whole app. Section 5 of docs/PLAN.md lists the
-   values and their contrast pairs; `clay` is the section's `accent`
-   (the green, kept), and `warn` marks deadlines within reach. The land ramp
-   stays stepped for magnitude on both surfaces. Components read these with
-   rgb(var(--x)); WebGL and MapLibre read them with readToken() in
-   src/lib/tokens.ts. Data colours live in src/design/ramps.ts, never here. */
+/*
+ * One token set for the whole app: South Africa on a sea-blue table.
+ *
+ * The page is water, the land lies on it, and what a reader needs sits on
+ * solid plates at the edges. Magenta means government land and nothing else.
+ *
+ * Colours are "R G B" triplets, read in CSS as rgb(var(--x)) and in WebGL
+ * and MapLibre with readToken() in src/lib/tokens.ts. Data colours live in
+ * src/design/ramps.ts, never here.
+ */
 :root {
-  --paper: 244 243 238;
+  /* The water the land lies on, a deeper water for wells and tracks, and
+     the ink lettered straight onto it. */
+  --sea: 143 195 207;
+  --sea-low: 116 174 188;
+  --sea-ink: 11 67 84;
+
+  /* Plates and the text on them. */
+  --paper: 255 255 255;
   --surface: 255 255 255;
-  --raised: 255 255 255;
-  --ink: 22 32 28;
-  --muted: 86 98 92;
-  --faint: 100 110 104;
-  --rule: 225 226 220;
-  --clay: 26 112 75;
-  --clay-deep: 18 82 54;
-  --clay-soft: 224 240 231;
-  --good: 42 107 63;
+  --raised: 233 242 244;
+  --ink: 12 38 48;
+  --muted: 69 96 105;
+  --faint: 84 107 115;
+  --rule: 201 218 223;
+
+  /* Links and focus. The main action is ink on plate. */
+  --accent: 11 88 108;
+  --accent-deep: 8 62 77;
+  --accent-soft: 222 238 242;
+
+  /* Government land: its pins, its layer, its figures. */
+  --state: 166 21 95;
+  --state-soft: 250 232 241;
+
+  /* Things to be careful about, and the states a check can be in. */
+  --care: 246 230 191;
+  --care-ink: 61 44 6;
+  --good: 31 107 59;
   --critical: 163 39 31;
   --warn: 138 90 0;
 
-  /* Sequential land ramp, light surface: light = near zero, dark = most. */
-  --land-50: 233 238 225;
-  --land-100: 211 222 197;
-  --land-200: 186 202 166;
-  --land-300: 160 182 135;
-  --land-400: 136 169 114;
-  --land-500: 104 143 83;
-  --land-600: 79 117 64;
-  --land-700: 42 69 36;
+  /* Names lettered on the land itself, the same by day and by night. */
+  --land-ink: 29 26 16;
+  --land-state: 134 12 74;
+  --land-halo: 239 224 180;
+
+  /* Hectares of state land: pale is little, deep is most. */
+  --land-50: 251 238 244;
+  --land-100: 245 213 228;
+  --land-200: 235 179 205;
+  --land-300: 221 139 177;
+  --land-400: 203 96 148;
+  --land-500: 182 56 120;
+  --land-600: 166 21 95;
+  --land-700: 109 10 61;
+
+  /* Type, the way a map sets it: a book face for the names of places, and a
+     plain humanist sans for everything said about them. */
+  --letter: var(--font-display), "Gentium Book Plus", Palatino, Georgia, serif;
+  --ui: var(--font-sans), "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --t-note: 0.875rem;
+  --t-small: 1rem;
+  --t-body: 1.0625rem;
+  --t-lead: 1.1875rem;
+  --t-h3: 1.375rem;
+  --t-h2: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);
+  --t-h1: clamp(2.6rem, 1.4rem + 3.6vw, 4.6rem);
+  --t-figure: clamp(3.25rem, 2.6rem + 2vw, 5rem);
+
+  /* Three corners: a control, a plate, a marker. */
+  --r-control: 8px;
+  --r-plate: 14px;
+  --r-round: 999px;
+
+  --header: 64px;
+  --gutter: 32px;
+  --panel: 404px;
+  --tabs: 0px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.dark {
-  --paper: 14 21 19;
-  --surface: 21 30 27;
-  --raised: 27 38 34;
-  --ink: 232 237 233;
-  --muted: 163 173 167;
-  --faint: 138 148 142;
-  --rule: 42 53 49;
-  --clay: 127 214 164;
-  --clay-deep: 164 232 188;
-  --clay-soft: 31 64 46;
-  --good: 127 191 146;
-  --critical: 230 122 114;
-  --warn: 224 180 92;
+@media (max-width: 900px) {
+  :root {
+    --gutter: 20px;
+    --panel: 360px;
+  }
+}
 
-  /* Re-stepped for the dark surface rather than inverted. */
-  --land-50: 35 45 30;
-  --land-100: 46 63 38;
-  --land-200: 59 83 47;
-  --land-300: 74 107 57;
-  --land-400: 92 133 70;
-  --land-500: 116 161 89;
-  --land-600: 144 188 119;
-  --land-700: 180 212 158;
+@media (max-width: 640px) {
+  :root {
+    --header: 56px;
+    --gutter: 16px;
+    --tabs: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* The same table at night. */
+.dark {
+  --sea: 18 63 77;
+  --sea-low: 11 48 60;
+  --sea-ink: 169 214 224;
+
+  --paper: 10 34 43;
+  --surface: 10 34 43;
+  --raised: 20 50 61;
+  --ink: 236 244 244;
+  --muted: 168 193 200;
+  --faint: 148 175 183;
+  --rule: 41 70 79;
+
+  --accent: 143 211 226;
+  --accent-deep: 184 230 240;
+  --accent-soft: 24 60 73;
+
+  --state: 255 143 196;
+  --state-soft: 64 28 48;
+
+  --care: 59 47 18;
+  --care-ink: 246 230 191;
+  --good: 143 211 164;
+  --critical: 242 145 135;
+  --warn: 230 190 110;
+
+  --land-50: 34 42 54;
+  --land-100: 56 42 60;
+  --land-200: 84 45 71;
+  --land-300: 118 50 88;
+  --land-400: 156 60 108;
+  --land-500: 197 82 138;
+  --land-600: 230 112 168;
+  --land-700: 255 165 208;
 }

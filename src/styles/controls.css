@@ -1,0 +1,424 @@
+/*
+ * The controls every page shares. A button is ink on a plate or the reverse;
+ * a well holds a choice; the slider is a map's own scale bar. Nothing here
+ * is shorter than a fingertip (44 px).
+ */
+
+/* --- Buttons -------------------------------------------------------------- */
+.btn,
+.btn-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.4rem 1.1rem;
+  border-radius: var(--r-control);
+  font-size: var(--t-small);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color 160ms,
+    color 160ms,
+    transform 160ms var(--ease);
+}
+.btn-solid {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+.btn-solid:hover {
+  background: rgb(var(--accent-deep));
+}
+.btn {
+  background: rgb(var(--raised));
+  color: rgb(var(--ink));
+}
+.btn:hover {
+  background: rgb(var(--rule));
+}
+.btn:active,
+.btn-solid:active {
+  transform: scale(0.97);
+}
+.btn:disabled,
+.btn-solid:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.btn .icon,
+.btn-solid .icon {
+  font-size: 1.15em;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--r-control);
+  color: inherit;
+  font-size: 1.375rem;
+  transition: background-color 160ms;
+}
+.icon-button:hover {
+  background: rgb(var(--ink) / 0.09);
+}
+.icon-button[aria-pressed="true"],
+.icon-button[aria-expanded="true"] {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+.icon-button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* Inline icons (src/components/ui/icons.tsx) sit on the text's baseline and
+   never shrink out of a flex row. */
+.icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: -0.14em;
+}
+
+/* A link in running text. */
+.link {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--accent) / 0.45);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+}
+.link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* --- One choice of a few --------------------------------------------------- */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--r-control) + 3px);
+  background: rgb(var(--raised));
+}
+.segmented button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.25rem 0.75rem;
+  border-radius: var(--r-control);
+  font-size: var(--t-small);
+  font-weight: 600;
+  line-height: 1.15;
+  color: rgb(var(--muted));
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.segmented button:hover {
+  color: rgb(var(--ink));
+}
+.segmented button[aria-pressed="true"] {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+.segmented button small {
+  display: block;
+  font-size: var(--t-note);
+  font-weight: 400;
+}
+
+/* --- Chips: a fact, or an answer when it is a button ----------------------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.15rem 0.7rem;
+  border-radius: var(--r-round);
+  background: rgb(var(--raised));
+  font-size: var(--t-note);
+  font-weight: 600;
+  line-height: 1.5;
+  color: rgb(var(--ink));
+}
+button.chip {
+  min-height: 44px;
+  padding-inline: 1rem;
+  font-size: var(--t-small);
+}
+button.chip:hover {
+  background: rgb(var(--rule));
+}
+button.chip[aria-pressed="true"] {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+.chip i {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+}
+.chip-good {
+  color: rgb(var(--good));
+}
+.chip-critical {
+  color: rgb(var(--critical));
+}
+.chip-warn {
+  color: rgb(var(--warn));
+}
+
+/* --- Fields ---------------------------------------------------------------- */
+.field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.85rem;
+  border: 1.5px solid rgb(var(--faint));
+  border-radius: var(--r-control);
+  background: rgb(var(--paper));
+  color: rgb(var(--ink));
+  font: inherit;
+  font-size: var(--t-body);
+  font-weight: 400;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 3px solid rgb(var(--accent));
+  outline-offset: 0;
+  border-color: transparent;
+}
+
+/* --- On and off ------------------------------------------------------------ */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.switch input:focus-visible + .switch-track {
+  outline: 3px solid rgb(var(--accent));
+  outline-offset: 2px;
+}
+.switch-track {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border-radius: var(--r-round);
+  background: rgb(var(--faint));
+  transition: background-color 160ms;
+}
+.switch-thumb {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgb(var(--paper));
+  transition: translate 180ms var(--ease);
+}
+.switch input:checked ~ .switch-track {
+  background: rgb(var(--ink));
+}
+.switch input:checked ~ .switch-track .switch-thumb {
+  translate: 18px 0;
+}
+.switch.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* --- A slider with its two ends named --------------------------------------- */
+.slider {
+  --at: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.slider > span {
+  grid-column: 1 / -1;
+  font-size: var(--t-small);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.slider small {
+  margin-top: -0.2rem;
+  font-size: var(--t-note);
+  line-height: 1.2;
+  color: rgb(var(--muted));
+}
+.slider input {
+  grid-column: 1 / -1;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.slider input:active {
+  cursor: grabbing;
+}
+.slider input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.slider input:focus-visible {
+  outline: none;
+}
+.slider input::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--ink)) calc(var(--at) * 100%),
+    rgb(var(--rule)) calc(var(--at) * 100%)
+  );
+}
+.slider input::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    rgb(var(--ink)) calc(var(--at) * 100%),
+    rgb(var(--rule)) calc(var(--at) * 100%)
+  );
+}
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -11px;
+  border: 4px solid rgb(var(--paper));
+  border-radius: 50%;
+  background: rgb(var(--ink));
+  box-shadow: 0 0 0 2px rgb(var(--ink));
+}
+.slider input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 4px solid rgb(var(--paper));
+  border-radius: 50%;
+  background: rgb(var(--ink));
+  box-shadow: 0 0 0 2px rgb(var(--ink));
+}
+.slider input:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid rgb(var(--accent));
+  outline-offset: 4px;
+}
+.slider input:focus-visible::-moz-range-thumb {
+  outline: 3px solid rgb(var(--accent));
+  outline-offset: 4px;
+}
+
+/* --- A number, its unit and where it came from ----------------------------- */
+.stat {
+  display: flex;
+  flex-direction: column;
+}
+.stat-label {
+  order: -1;
+  font-size: var(--t-note);
+  font-weight: 600;
+  color: rgb(var(--muted));
+}
+.stat-value {
+  font-family: var(--letter);
+  font-size: var(--t-h3);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.stat-unit {
+  font-family: var(--ui);
+  font-size: var(--t-small);
+  font-weight: 400;
+  color: rgb(var(--muted));
+}
+.stat-null {
+  font-family: var(--ui);
+  font-size: var(--t-small);
+  font-weight: 400;
+  color: rgb(var(--faint));
+}
+.stat-source,
+.source-note {
+  display: block;
+  font-size: var(--t-note);
+  line-height: 1.4;
+  color: rgb(var(--muted));
+}
+
+/* Something to be careful about, said where it matters. */
+.care {
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-control);
+  background: rgb(var(--care));
+  color: rgb(var(--care-ink));
+  font-size: var(--t-small);
+  line-height: 1.45;
+}
+
+/* A government land pin, the same mark in text as on the map. */
+.state-pin {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 4px solid rgb(var(--state));
+  border-radius: 50%;
+  background: rgb(var(--paper));
+  vertical-align: -1px;
+}
+.state-pin.is-past {
+  border-color: rgb(var(--faint));
+}
+
+.sr-note {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Words on a map -------------------------------------------------------- */
+/* A ring of the ground's own pale round each letter, rather than a stroke,
+   whose corners are square. Each kind of name sets its own --halo. */
+.anatomy-label,
+.compare-name,
+.farm-parcel-pin span {
+  text-shadow:
+    2.0px 0.0px 0 var(--halo),
+    1.7px 1.0px 0 var(--halo),
+    1.0px 1.7px 0 var(--halo),
+    0.0px 2.0px 0 var(--halo),
+    -1.0px 1.7px 0 var(--halo),
+    -1.7px 1.0px 0 var(--halo),
+    -2.0px 0.0px 0 var(--halo),
+    -1.7px -1.0px 0 var(--halo),
+    -1.0px -1.7px 0 var(--halo),
+    -0.0px -2.0px 0 var(--halo),
+    1.0px -1.7px 0 var(--halo),
+    1.7px -1.0px 0 var(--halo),
+    0 0 5px var(--halo);
+}

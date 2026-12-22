@@ -1,14 +1,16 @@
 import { test, expect } from "@playwright/test";
 import { ALL_FORMATS, FilePathSource, Input } from "mediabunny";
+import { openOptions, settled } from "./helpers/explorer";
 
 test("the model saves a clip of one full turn, named after the place", async ({ page }) => {
   test.setTimeout(240_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/?at=province:LP");
-  await expect(page.locator(".anatomy-stage[data-settled='true']")).toBeVisible({ timeout: 20_000 });
+  await settled(page);
+  const options = await openOptions(page);
 
   const download = page.waitForEvent("download", { timeout: 200_000 });
-  await page.getByRole("button", { name: "Save a 6-second clip" }).click();
+  await options.getByRole("button", { name: "Save a 6-second clip" }).click();
   // The stage is covered while frames are drawn at the clip's own size.
   await expect(page.locator(".anatomy-recording")).toBeVisible();
   const file = await download;

@@ -1,152 +1,32 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import type { MapInspection } from "@/lib/map-selection";
 import type { Climate } from "@/lib/climate";
 import {
-  FARM_NOTICES,
-  noticeUrl,
+  NOTICE_CHECKED,
   noticeStatus,
+  noticeUrl,
   type FarmNotice,
 } from "@/content/farm-notices";
-import type { ProvinceCode } from "@/lib/types";
-import { parcelFor, CADASTRE_SOURCE } from "@/lib/cadastre";
+import { CADASTRE_SOURCE, parcelFor } from "@/lib/cadastre";
+import { cx, decimal, group, sastDateTime, shortDate } from "@/lib/format";
+import { IconArrowOut } from "@/components/ui/icons";
+import Panel from "@/components/ui/Panel";
+import { Segmented } from "@/components/ui/Segmented";
 import FarmBudget from "./FarmBudget";
-import GovernmentNotices from "./GovernmentNotices";
-import { decimal, sastDateTime } from "@/lib/format";
-import { IconArrowOut, IconClose } from "@/components/ui/icons";
-function ClimateProfile({ point }: { point: MapInspection }) {
-  const [data, setData] = useState<Climate | null>(null),
-    [error, setError] = useState(""),
-    [attempt, setAttempt] = useState(0);
-  const [lon, lat] = point.coordinates;
-  useEffect(() => {
-    const controller = new AbortController();
-    setData(null);
-    setError("");
-    fetch(`/api/climate?lon=${lon}&lat=${lat}`, { signal: controller.signal })
-      .then(async (r) => {
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error);
-        setData(d);
-      })
-      .catch((e) => {
-        if (e.name !== "AbortError") setError(e.message);
-      });
-    return () => controller.abort();
-  }, [lon, lat, attempt]);
-  return (
-    <section>
-      <p className="eyebrow">CLIMATE AT SELECTED POINT</p>
-      <h3>Rain & growing conditions</h3>
-      <p className="dossier-note">
-        {point.coordinates[1].toFixed(4)}°, {point.coordinates[0].toFixed(4)}° ·{" "}
-        {point.elevation === null
-          ? "Elevation unavailable"
-          : `terrain ≈ ${Math.round(point.elevation)} m`}
-      </p>
-      {error ? (
-        <p role="status">
-          {error}{" "}
-          <button className="btn" onClick={() => setAttempt((x) => x + 1)}>
-            Retry
-          </button>
-        </p>
-      ) : !data ? (
-        <p role="status">Loading historical climate…</p>
-      ) : (
-        <>
-          <div className="dossier-stats">
-            <div>
-              <small>Annual rainfall estimate</small>
-              <strong>
-                {data.annualRain === null
-                  ? "Unavailable"
-                  : `${data.annualRain} mm`}
-              </strong>
-            </div>
-            <div>
-              <small>Mean temperature</small>
-              <strong>
-                {data.meanTemperature === null
-                  ? "Unavailable"
-                  : `${data.meanTemperature.toFixed(1)} °C`}
-              </strong>
-            </div>
-          </div>
-          <div className="rain-chart" aria-label="Monthly rainfall estimate">
-            {data.months.map((m) => (
-              <div
-                key={m.name}
-                title={`${m.name}: ${m.rain ?? "unknown"} mm; ${m.temperature ?? "unknown"} °C`}
-              >
-                <span>{m.rain ?? "—"}</span>
-                <i
-                  style={{
-                    height: `${m.rain === null ? 0 : Math.max(2, (m.rain / Math.max(...data.months.map((m) => m.rain ?? 0), 1)) * 76)}px`,
-                  }}
-                />
-                <small>{m.name.slice(0, 1)}</small>
-              </div>
-            ))}
-          </div>
-          <details>
-            <summary>Monthly rainfall & temperature</summary>
-            {data.months.map((m) => (
-              <div className="cash-row" key={m.name}>
-                <span>{m.name}</span>
-                <span>
-                  {m.rain ?? "—"} mm · {m.temperature ?? "—"} °C
-                </span>
-              </div>
-            ))}
-          </details>
-          <p className="dossier-note">
-            {data.period}. Regional gridded estimates, not a farm weather
-            station or forecast. Monthly rainfall converts mean mm/day using
-            month lengths. These averages do not establish flood, drought or
-            frost risk.
-          </p>
-          <a
-            className="dossier-source"
-            href={data.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            NASA POWER source data <IconArrowOut />
-          </a>
-        </>
-      )}
-    </section>
-  );
-}
-export function NoticeBrowser({
-  province,
-  onSelect,
-}: {
-  province: ProvinceCode | null;
-  onSelect: (n: FarmNotice) => void;
-}) {
-  const [all, setAll] = useState(false);
-  const notices = FARM_NOTICES.filter(
-    (n) => all || !province || n.province === province,
-  );
-  return (
-    <section className="notice-browser">
-      <p className="eyebrow">GOVERNMENT FARM NOTICES</p>
-      <div className="notice-filter">
-        <strong>{notices.length} sourced notices</strong>
-        <button aria-pressed={all} onClick={() => setAll(!all)}>
-          {all ? "Selected province" : "All provinces"}
-        </button>
-      </div>
-      <GovernmentNotices
-        key={`${province}-${all}`}
-        notices={notices}
-        onSelect={onSelect}
-      />
-    </section>
-  );
-}
+
+type Tab = "overview" | "climate" | "budget";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "overview", label: "Land & access" },
+  { id: "climate", label: "Climate & soil" },
+  { id: "budget", label: "Capital & income" },
+];
+
+const degrees = (value: number, positive: string, negative: string) =>
+  `${Math.abs(value).toFixed(4)}° ${value < 0 ? negative : positive}`;
+
+/** One farm advert, or one spot on the ground: what is known, and what is not. */
 export default function LandDossier({
   notice,
   point,
@@ -156,201 +36,269 @@ export default function LandDossier({
   point: MapInspection | null;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"overview" | "climate" | "budget">(
-    notice ? "overview" : point ? "climate" : "overview",
-  );
+  const [tab, setTab] = useState<Tab>(notice || !point ? "overview" : "climate");
   return (
-    <aside className="land-dossier">
-      <div className="dossier-heading">
-        <div>
-          <p className="eyebrow">LAND INTELLIGENCE</p>
-          <h2>{notice?.name ?? "Explore this location"}</h2>
-        </div>
-        <button
-          className="btn"
-          aria-label="Collapse land information"
-          onClick={onClose}
-        >
-          Close <IconClose />
-        </button>
-      </div>
-      <div className="dossier-tabs" role="group" aria-label="Land information">
-        {(["overview", "climate", "budget"] as const).map((t) => (
-          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t === "overview"
-              ? "Land & access"
-              : t === "climate"
-                ? "Climate & soil"
-                : "Capital & income"}
-          </button>
-        ))}
+    <Panel
+      id="land-panel"
+      title={notice?.name ?? "This spot"}
+      kicker={
+        notice
+          ? `${notice.municipality} · ${notice.district}`
+          : point
+            ? `${degrees(point.coordinates[1], "N", "S")}, ${degrees(point.coordinates[0], "E", "W")}`
+            : undefined
+      }
+      closeLabel="Close land information"
+      onClose={onClose}
+    >
+      <div className="layer-tabs">
+        <Segmented label="Land information" options={TABS} value={tab} onChange={setTab} />
       </div>
       {tab === "overview" && (
         <>
           {notice ? (
-            <>
-              <span className="notice-badge">
-                {noticeStatus(notice) === "Closed"
-                  ? "Past advert · deadline passed"
-                  : "Deadline ahead"}
-              </span>
-              {noticeStatus(notice) === "Closed" && (
-                <p className="dossier-callout">
-                  This application deadline has passed. Current allocation or
-                  re-advertising status is not confirmed. Contact the officer
-                  below before preparing an application.
-                </p>
-              )}
-              <div className="dossier-stats">
-                <div>
-                  <small>Advertised extent</small>
-                  <strong>{decimal(notice.hectares, 4)} ha</strong>
-                </div>
-                <div>
-                  <small>Advertised enterprise</small>
-                  <strong>{notice.use}</strong>
-                </div>
-              </div>
-              <p>
-                {notice.municipality} · {notice.district}
-              </p>
-              <p className="dossier-callout">
-                {parcelFor(notice.id)
-                  ? "Cadastral parcel matched by farm name, number, portion, registration division and province. Source geometry is a reference boundary; confirm the current survey and lease extent with DLRRD."
-                  : notice.coordinates
-                    ? "Point from the notice itself. It locates the farm, not its boundary: the lease extent and the cadastral parcel still have to be confirmed with DLRRD."
-                    : "District location only. Farm coordinates and lease-unit boundaries are awaiting a cadastral match. Map clicks analyse the clicked point, not this unlocated farm."}
-              </p>
-              {notice.placedBy && notice.placedBy !== "notice" && (
-                <p className="dossier-note">
-                  {notice.placedBy === "coordinates"
-                    ? "The notice names no province or municipality. This farm sits in the district its printed coordinates fall inside."
-                    : notice.placedBy === "municipality"
-                      ? "The notice names no district. This is the district of the local municipality it does name."
-                      : "The notice names no district or municipality. Only the provincial office that takes the application is known."}
-                </p>
-              )}
-              {parcelFor(notice.id) && (
-                <>
-                  <a
-                    className="dossier-source"
-                    href={CADASTRE_SOURCE}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    CSG cadastral data via DFFE <IconArrowOut />
-                  </a>
-                  <p className="dossier-note">
-                    GIS extent{" "}
-                    {parcelFor(notice.id)!.properties.gisHectares.toFixed(4)}{" "}
-                    ha; notice extent {notice.hectares} ha. Small differences
-                    exist between mapped and legal areas. This layer does not
-                    establish current ownership.
-                  </p>
-                </>
-              )}
-              <h3>What the notice states</h3>
-              <ul>
-                {notice.facts.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-              </ul>
-              <p className="dossier-note">{notice.reference}</p>
-              <details open>
-                <summary>Application & access</summary>
-                <p>
-                  Deadline:{" "}
-                  {sastDateTime(notice.closes)}{" "}
-                  SAST.
-                </p>
-                <p>Priority / experience: {notice.priority}.</p>
-                <p>
-                  The offer is a state lease. Read the notice for eligibility,
-                  documents and physical submission offices.
-                </p>
-                <a
-                  className="dossier-source"
-                  href={noticeUrl(notice)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Read official farm notice <IconArrowOut />
-                </a>
-                <a className="dossier-source" href={`tel:${notice.phone}`}>
-                  Call {notice.contact} · {notice.phone}
-                </a>
-              </details>
-            </>
+            <Advert notice={notice} />
           ) : (
-            <p>
-              Select a government notice or click the terrain to inspect a
-              location.
-            </p>
+            <p>No advert is linked to this spot. Choose one from the list to read it here.</p>
           )}
-          <h3>Before choosing an enterprise</h3>
-          <ul>
-            <li>
-              Verify the lease boundary, permitted use and productive hectares.
-            </li>
-            <li>
-              Confirm borehole yield, water licence, electricity and access
-              roads.
-            </li>
-            <li>
-              Inspect buildings, fencing, irrigation and rehabilitation costs.
-            </li>
-            <li>
-              Check transport costs, buyers, labour and animal-health
-              restrictions.
-            </li>
-          </ul>
+          <section>
+            <h3>Check before you choose what to farm</h3>
+            <ul className="land-points">
+              <li>The lease boundary, what it permits, and how many hectares can be worked.</li>
+              <li>Borehole yield, the water licence, electricity and access roads.</li>
+              <li>What the buildings, fences and irrigation would cost to repair.</li>
+              <li>Transport costs, buyers, labour and animal-health restrictions.</li>
+            </ul>
+          </section>
         </>
       )}
       {tab === "climate" && (
         <>
           {point ? (
-            <ClimateProfile point={point} />
+            <ClimateProfile key={point.coordinates.join()} point={point} />
           ) : (
-            <p className="dossier-callout">
-              Click a location on the terrain to load climate estimates. A
-              farm-specific profile needs a verified farm location.
+            <p className="care">
+              This farm’s position is not known, so it has no climate figures. Tap the land to read
+              the climate of a spot.
             </p>
           )}
-          <section>
-            <p className="eyebrow">SOIL & WATER</p>
-            <h3>Soil evidence still needed</h3>
-            <p>
-              Verified soil results are not available for these notices. The
-              SoilGrids service did not return data during this update.
-            </p>
-            <ul>
-              <li>
-                Test pH, texture, organic carbon, phosphorus, potassium and
-                salinity.
-              </li>
-              <li>
-                Check effective rooting depth, drainage, slope and erosion on
-                each field.
-              </li>
-              <li>Confirm usable irrigation water and seasonal reliability.</li>
-            </ul>
-            <p className="dossier-note">
-              No crop suitability score is assigned without this evidence.
-            </p>
-            <a
-              className="dossier-source"
-              href="https://www.isric.org/explore/soilgrids"
-              target="_blank"
-              rel="noreferrer"
-            >
-              About SoilGrids estimates <IconArrowOut />
-            </a>
-          </section>
+          <SoilStillNeeded />
         </>
       )}
+      {/* Kept while another tab is read, so figures typed in are not lost. */}
       <div hidden={tab !== "budget"}>
         <FarmBudget scope={notice?.name ?? "Selected location"} />
       </div>
-    </aside>
+    </Panel>
+  );
+}
+
+function Advert({ notice }: { notice: FarmNotice }) {
+  const parcel = parcelFor(notice.id);
+  const closed = noticeStatus(notice) === "Closed";
+  return (
+    <>
+      <section className="land-advert">
+        <p className="figure num">
+          {decimal(notice.hectares, 4)} <small>ha advertised</small>
+        </p>
+        <p>{notice.use}</p>
+        <p className={cx("advert-status", closed && "is-past")}>
+          {closed ? "Closed" : "Closes"} {sastDateTime(notice.closes)} SAST
+        </p>
+        {closed && (
+          <p className="care">
+            The closing date has passed. Whether the farm was let or will be advertised again is not
+            confirmed. Ask the officer below before you prepare an application.
+          </p>
+        )}
+        <p className="panel-actions">
+          <a className="btn-solid num" href={`tel:${notice.phone}`}>
+            Call {notice.contact}, {notice.phone}
+          </a>
+          <a className="btn" href={noticeUrl(notice)} target="_blank" rel="noreferrer">
+            Read the official notice <IconArrowOut />
+          </a>
+        </p>
+      </section>
+      <section>
+        <h3>What the notice states</h3>
+        <ul className="land-points">
+          {notice.facts.map((fact) => (
+            <li key={fact}>{fact}</li>
+          ))}
+        </ul>
+        <dl className="land-facts">
+          <div>
+            <dt>Who it is for</dt>
+            <dd>{notice.priority}</dd>
+          </div>
+          <div>
+            <dt>Property</dt>
+            <dd>{notice.reference}</dd>
+          </div>
+        </dl>
+        <p>
+          It is a lease from the state, not a sale. The notice lists who qualifies, the documents
+          and the offices to hand them in at.
+        </p>
+        <p className="source-note">
+          DLRRD notice, checked {shortDate(notice.checkedAt ?? NOTICE_CHECKED)}.
+        </p>
+      </section>
+      <section>
+        <h3>Where it is</h3>
+        <p>
+          {parcel
+            ? "Cadastral parcel matched by farm name, number, portion, registration division and province. It is a reference boundary: confirm the current survey and lease extent with DLRRD."
+            : notice.coordinates
+              ? "Point from the notice itself. It locates the farm, not its boundary: the lease extent and the cadastral parcel still have to be confirmed with DLRRD."
+              : "District location only. The farm’s position and boundary have not been matched yet. A tap on the map reads the spot you tapped, not this farm."}
+        </p>
+        {notice.placedBy && notice.placedBy !== "notice" && (
+          <p className="adverts-note">
+            {notice.placedBy === "coordinates"
+              ? "The notice names no province or municipality. This farm sits in the district its printed coordinates fall inside."
+              : notice.placedBy === "municipality"
+                ? "The notice names no district. This is the district of the local municipality it does name."
+                : "The notice names no district or municipality. Only the provincial office that takes the application is known."}
+          </p>
+        )}
+        {parcel && (
+          <>
+            <p className="source-note">
+              Mapped at {parcel.properties.gisHectares.toFixed(4)} ha; the notice says{" "}
+              {notice.hectares} ha. Mapped and legal areas differ a little. This does not show who
+              owns the land now. Checked {shortDate(parcel.properties.checkedAt)}.
+            </p>
+            <a className="link land-link" href={CADASTRE_SOURCE} target="_blank" rel="noreferrer">
+              CSG cadastral data via DFFE <IconArrowOut />
+            </a>
+          </>
+        )}
+      </section>
+    </>
+  );
+}
+
+function ClimateProfile({ point }: { point: MapInspection }) {
+  const [data, setData] = useState<Climate | null>(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [lon, lat] = point.coordinates;
+  useEffect(() => {
+    const controller = new AbortController();
+    setData(null);
+    setError("");
+    fetch(`/api/climate?lon=${lon}&lat=${lat}`, { signal: controller.signal })
+      .then(async (r) => {
+        const body = await r.json();
+        if (!r.ok) throw new Error(body.error);
+        setData(body);
+      })
+      .catch((e) => {
+        if (e.name !== "AbortError") setError(e.message);
+      });
+    return () => controller.abort();
+  }, [lon, lat, attempt]);
+  const wettest = Math.max(1, ...(data?.months.map((m) => m.rain ?? 0) ?? []));
+  return (
+    <section>
+      <h3>Rain and growing conditions</h3>
+      <p className="adverts-note">
+        {point.elevation === null
+          ? "Height of this spot: not recorded."
+          : `About ${group(point.elevation)} m above sea level (Mapzen, USGS, SRTM).`}
+      </p>
+      {error ? (
+        <div role="alert" className="land-retry">
+          <p>{error}</p>
+          <button type="button" className="btn" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </div>
+      ) : !data ? (
+        <p role="status">Loading the climate of this spot…</p>
+      ) : (
+        <>
+          <div className="dossier-stats">
+            <div>
+              <small>Rain in a year, estimated</small>
+              <strong>{data.annualRain === null ? "Not recorded" : `${data.annualRain} mm`}</strong>
+            </div>
+            <div>
+              <small>Average temperature</small>
+              <strong>
+                {data.meanTemperature === null
+                  ? "Not recorded"
+                  : `${data.meanTemperature.toFixed(1)} °C`}
+              </strong>
+            </div>
+          </div>
+          <p className="land-chart-title">
+            <b>Rain by month, mm</b>
+          </p>
+          <div className="rain-chart" aria-hidden="true">
+            {data.months.map((m) => (
+              <div key={m.name}>
+                <span className="num">{m.rain ?? "–"}</span>
+                <i style={{ height: `${((m.rain ?? 0) / wettest) * 5}rem` }} />
+                <small>{m.name.slice(0, 1)}</small>
+              </div>
+            ))}
+          </div>
+          <p className="source-note">
+            {data.period}. Estimates for a wide grid square, not a weather station on the farm and
+            not a forecast. Averages say nothing about flood, drought or frost.
+          </p>
+          <a className="link land-link" href={data.sourceUrl} target="_blank" rel="noreferrer">
+            NASA POWER source data <IconArrowOut />
+          </a>
+          <details>
+            <summary>Rain and temperature as a table</summary>
+            <table className="land-table num">
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col">Rain, mm</th>
+                  <th scope="col">Average, °C</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.months.map((m) => (
+                  <tr key={m.name}>
+                    <th scope="row">{m.name}</th>
+                    <td>{m.rain ?? "Not recorded"}</td>
+                    <td>{m.temperature ?? "Not recorded"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </>
+      )}
+    </section>
+  );
+}
+
+function SoilStillNeeded() {
+  return (
+    <section>
+      <h3>Soil still has to be tested</h3>
+      <p>No tested soil results come with these notices, so no crop is scored as suitable here.</p>
+      <ul className="land-points">
+        <li>Test pH, texture, organic carbon, phosphorus, potassium and salinity.</li>
+        <li>Check rooting depth, drainage, slope and erosion on each field.</li>
+        <li>Confirm the irrigation water, and that it lasts through the dry season.</li>
+      </ul>
+      <a
+        className="link land-link"
+        href="https://www.isric.org/explore/soilgrids"
+        target="_blank"
+        rel="noreferrer"
+      >
+        About SoilGrids estimates <IconArrowOut />
+      </a>
+    </section>
   );
 }

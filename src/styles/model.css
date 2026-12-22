@@ -1,0 +1,630 @@
+/*
+ * The Model view: the relief of the country on the water, its names lettered
+ * straight onto the land, the title beside it, one dock and one panel.
+ */
+.anatomy-stage {
+  /* The dock's height, so nothing else has to guess it. */
+  --dock: 104px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: rgb(var(--sea));
+}
+.anatomy-canvas {
+  position: absolute;
+  inset: 0;
+  outline: none;
+  touch-action: none;
+}
+.anatomy-canvas canvas {
+  display: block;
+}
+.anatomy-canvas:focus-visible {
+  box-shadow: inset 0 0 0 4px rgb(var(--ink));
+}
+
+/* --- Lettering --------------------------------------------------------------- */
+.anatomy-label,
+.sea-names span {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  font-family: var(--letter);
+  line-height: 1.05;
+  will-change: transform;
+}
+.anatomy-label {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.3rem 0.45rem;
+  border-radius: var(--r-control);
+  font-size: calc(var(--size, 1.25) * 1rem);
+  font-weight: 700;
+  white-space: nowrap;
+  color: rgb(var(--land-ink));
+  --halo: rgb(var(--land-halo) / 0.82);
+  cursor: pointer;
+}
+.anatomy-label small {
+  font-family: var(--ui);
+  font-size: var(--t-note);
+  font-weight: 700;
+  line-height: 1.3;
+  color: rgb(var(--land-state));
+}
+.anatomy-label:hover,
+.anatomy-label.is-hovered {
+  text-decoration: underline 3px;
+  text-underline-offset: 0.16em;
+}
+.anatomy-label:focus-visible {
+  outline: 3px solid rgb(var(--land-ink));
+  outline-offset: -4px;
+  background: rgb(var(--land-halo));
+}
+.anatomy-label,
+.anatomy-slice-label,
+.anatomy-leaders {
+  transition: filter 200ms var(--ease);
+}
+.anatomy-canvas[data-flying] ~ :is(.anatomy-label, .anatomy-slice-label, .anatomy-leaders) {
+  filter: opacity(0);
+  transition-duration: 80ms;
+}
+/* A name that would touch a stronger one waits as a mark on its own land. */
+.anatomy-label.is-dot {
+  place-content: center;
+  width: 44px;
+  min-width: 0;
+  padding: 0;
+  font-size: 0;
+}
+/* A mark gives way to a name whose lettering runs under its target. */
+.anatomy-label:not(.is-dot) {
+  z-index: 3;
+}
+.anatomy-label.is-dot small {
+  display: none;
+}
+.anatomy-label.is-dot::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border: 3px solid rgb(var(--land-halo));
+  border-radius: 50%;
+  background: rgb(var(--land-ink));
+}
+/* Unless it has a short form everyone here knows. */
+.anatomy-label.is-dot[data-short]::before {
+  content: attr(data-short);
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+  font-size: 1rem;
+  line-height: 1;
+}
+.anatomy-stage[data-level="district"] .anatomy-label {
+  visibility: hidden;
+}
+.sea-names span {
+  z-index: 1;
+  font-size: 1.125rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: rgb(var(--sea-ink));
+  pointer-events: none;
+}
+.sea-names span:first-child {
+  width: min-content;
+  white-space: normal;
+  text-align: center;
+}
+.sea-names span:nth-child(-n + 2) {
+  font-size: 1.375rem;
+}
+
+/* --- The four layers of a district, named beside the stack -------------------- */
+.anatomy-leaders {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.anatomy-slice-label {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  display: grid;
+  align-content: center;
+  min-height: 56px;
+  max-width: 17rem;
+  padding: 0.35rem 0.9rem;
+  border-right: 10px solid var(--layer);
+  border-radius: var(--r-control) 0 0 var(--r-control);
+  background: rgb(var(--paper));
+  color: rgb(var(--ink));
+  text-align: right;
+  line-height: 1.25;
+}
+.anatomy-slice-label b {
+  font-weight: 700;
+}
+.anatomy-slice-label small {
+  font-size: var(--t-small);
+  color: rgb(var(--muted));
+}
+.anatomy-slice-label:hover {
+  background: rgb(var(--raised));
+}
+.anatomy-slice-label[aria-pressed="true"] {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+.anatomy-slice-label[aria-pressed="true"] small {
+  color: inherit;
+}
+
+/* --- The title ------------------------------------------------------------------ */
+.stage-title {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--header) + 1rem);
+  left: var(--gutter);
+  display: grid;
+  justify-items: start;
+  width: min(26rem, calc(100% - 2 * var(--gutter)));
+  pointer-events: none;
+}
+.stage-title > * {
+  pointer-events: auto;
+}
+.stage-name {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+@media (min-width: 901px) {
+  /* A province's name keeps to one line; the land is framed clear of it. */
+  .anatomy-stage[data-level="province"] .stage-name {
+    width: max-content;
+  }
+}
+.stage-title h1 {
+  font-family: var(--letter);
+  font-size: var(--t-h1);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.022em;
+}
+.locator {
+  flex: none;
+  width: 84px;
+  height: auto;
+  overflow: visible;
+}
+.locator path {
+  fill: rgb(var(--sea-low));
+  stroke: rgb(var(--sea));
+  stroke-width: 10;
+}
+.locator .is-near {
+  fill: rgb(var(--sea-ink) / 0.55);
+}
+.locator .is-here {
+  fill: rgb(var(--ink));
+}
+.stage-say {
+  max-width: 23rem;
+  margin-top: 0.7rem;
+  font-size: var(--t-lead);
+  line-height: 1.35;
+}
+.stage-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: -0.35rem;
+}
+.stage-crumbs button {
+  min-height: 44px;
+  white-space: nowrap;
+  padding: 0 0.35rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--ink) / 0.35);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.28em;
+}
+.stage-crumbs button:hover {
+  text-decoration-color: currentColor;
+}
+.stage-search {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 23rem;
+  max-width: 100%;
+  min-height: 52px;
+  margin-top: 1rem;
+  padding: 0 0.6rem 0 1rem;
+  border-radius: var(--r-control);
+  background: rgb(var(--paper));
+  color: rgb(var(--muted));
+  text-align: left;
+}
+.stage-search span {
+  flex: 1;
+}
+.stage-search .icon {
+  font-size: 1.35rem;
+  color: rgb(var(--ink));
+}
+.stage-search kbd {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background: rgb(var(--raised));
+  font: inherit;
+  font-weight: 700;
+  color: rgb(var(--ink));
+}
+.stage-search:hover {
+  color: rgb(var(--ink));
+}
+.stage-title .advert-answer {
+  max-width: 21rem;
+  margin-top: 1rem;
+  line-height: 1.45;
+}
+.stage-open {
+  margin-top: 0.9rem;
+}
+
+/* --- What the colours mean, and whose measurements they are ---------------------- */
+.stage-key {
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  bottom: 0;
+  display: grid;
+  gap: 0.4rem;
+  width: 15.5rem;
+  padding: 0 0 1rem var(--gutter);
+  color: rgb(var(--ink));
+}
+.stage-key .land-key {
+  margin-bottom: 0.4rem;
+}
+/* As tall as it gets, from the start: the land is framed clear of it. */
+.anatomy-stage[data-level="province"] .stage-key {
+  align-content: end;
+  min-height: 9.35rem;
+}
+.stage-key .land-key.is-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+}
+.anatomy-footnote {
+  font-size: var(--t-note);
+  line-height: 1.4;
+  color: rgb(var(--ink));
+}
+/* Its room is kept while the heights load, so the key above does not jump. */
+.anatomy-stage[data-level="country"] .anatomy-footnote {
+  min-height: 9.8rem;
+}
+.anatomy-footnote .link {
+  min-height: 24px;
+}
+/* Once the land runs under it, the note needs a plate. */
+.anatomy-stage:not([data-level="country"]) .stage-key {
+  width: 27rem;
+  max-width: 34vw;
+  padding: 0.9rem 1.25rem 0.9rem var(--gutter);
+  border-radius: 0 var(--r-plate) 0 0;
+  background: rgb(var(--paper));
+}
+.anatomy-stage:not([data-level="country"]) .anatomy-footnote {
+  color: rgb(var(--muted));
+}
+
+/* --- The dock ---------------------------------------------------------------------- */
+.stage-dock {
+  position: absolute;
+  z-index: 11;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: var(--dock);
+  padding: 0.7rem 1rem 0.7rem 1.6rem;
+  border-radius: var(--r-plate) 0 0 0;
+}
+.stage-dock > .slider {
+  width: 19rem;
+}
+.stage-zoom {
+  display: flex;
+}
+.stage-options {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-height: calc(100svh - var(--header) - var(--dock) - var(--tabs) - 1rem);
+  padding: 1.4rem 1.6rem 0.6rem;
+  overflow-y: auto;
+  border-radius: var(--r-plate) 0 0 0;
+}
+/* The panel holds the edge, so the options open beside it. */
+@media (min-width: 901px) {
+  .has-panel .stage-options {
+    right: var(--panel);
+    border-radius: var(--r-plate) 0 0 0;
+  }
+}
+.stage-options[hidden] {
+  display: none;
+}
+.stage-dock:has(.stage-options:not([hidden])) {
+  border-radius: 0;
+}
+.stage-go {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.8rem;
+}
+.stage-shown legend {
+  font-size: var(--t-small);
+  font-weight: 700;
+}
+.stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.stage-actions .is-compact {
+  display: none;
+}
+.anatomy-clip-status {
+  width: 100%;
+  font-size: var(--t-small);
+}
+
+/* Room is left between the panel and the dock, so the water shows. */
+.anatomy-stage .panel {
+  bottom: auto;
+  max-height: calc(100% - var(--header) - var(--dock) - 1rem);
+  border-radius: var(--r-plate) 0 0 var(--r-plate);
+}
+
+/* A short window keeps the source note and lets the colour key go to the
+   sources dialog, which has it too. */
+@media (max-height: 830px) {
+  .anatomy-stage[data-level="country"] .stage-key > :not(.anatomy-footnote),
+  .sea-names span:first-child {
+    display: none;
+  }
+}
+.anatomy-stage[data-level="district"].has-panel .stage-say {
+  display: none;
+}
+
+/* --- States ---------------------------------------------------------------------------- */
+/* A photograph of the assembled model (npm run poster), standing where the
+   real one will: beside the title, above the dock. */
+.model-poster {
+  position: absolute;
+  inset: calc(var(--header) + 3.6rem) 6.6rem 3.2rem 15.3rem;
+  background: url("/poster/model-light.webp") center / contain no-repeat;
+  pointer-events: none;
+}
+.anatomy-canvas,
+.model-poster {
+  transition: opacity 450ms var(--ease);
+}
+.anatomy-stage[data-shown="false"] .anatomy-canvas,
+.anatomy-stage[data-shown="true"] .model-poster {
+  opacity: 0;
+}
+.anatomy-stage[data-shown="false"] :is(.anatomy-label, .sea-names) {
+  visibility: hidden;
+}
+.dark .model-poster {
+  background-image: url("/poster/model-dark.webp");
+}
+.stage-state {
+  position: absolute;
+  z-index: 1;
+  right: var(--gutter);
+  bottom: 1.5rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  max-width: calc(100% - 2 * var(--gutter));
+  font-size: var(--t-lead);
+}
+.stage-state.is-failed {
+  z-index: 12;
+  right: 0;
+  bottom: 0;
+  justify-items: start;
+  max-width: 26rem;
+  padding: 1.25rem 1.6rem 1.5rem;
+  border-radius: var(--r-plate) 0 0 0;
+  background: rgb(var(--paper));
+}
+.anatomy-recording {
+  position: absolute;
+  z-index: 13;
+  top: var(--header);
+  left: 50%;
+  display: grid;
+  gap: 0.4rem;
+  width: 18rem;
+  margin-left: -9rem;
+  padding: 1rem 1.25rem 1.1rem;
+  border-radius: 0 0 var(--r-plate) var(--r-plate);
+}
+.anatomy-recording progress {
+  width: 100%;
+  height: 8px;
+  accent-color: rgb(var(--ink));
+}
+
+/* --- Tablets: the panel is a sheet and rises over the dock ---------------------------- */
+@media (max-width: 900px) {
+  .anatomy-stage .panel {
+    bottom: 0;
+    max-height: 56%;
+    border-radius: var(--r-plate) var(--r-plate) 0 0;
+  }
+  .anatomy-stage .panel.is-tall {
+    max-height: calc(100% - var(--header));
+  }
+  .anatomy-stage.has-panel :is(.stage-dock, .stage-key) {
+    display: none;
+  }
+  .stage-key,
+  .anatomy-stage:not([data-level="country"]) .stage-key {
+    width: 17rem;
+    max-width: 40vw;
+  }
+  .anatomy-stage[data-level="country"] .stage-key > :not(.anatomy-footnote) {
+    display: none;
+  }
+  .anatomy-stage[data-level="country"] .stage-key {
+    width: 20rem;
+  }
+  .stage-dock > .slider {
+    width: 15rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .model-poster {
+    inset: 19rem 1.75rem calc(var(--tabs) + 7rem);
+  }
+}
+
+/* --- Phones ------------------------------------------------------------------------------ */
+@media (max-width: 640px) {
+  .anatomy-stage.has-panel :is(.anatomy-slice-label, .anatomy-leaders) {
+    display: none;
+  }
+  .anatomy-stage {
+    --dock: 92px;
+  }
+  .stage-title {
+    top: calc(var(--header) + 0.4rem);
+    width: calc(100% - 2 * var(--gutter));
+  }
+  .stage-name {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .locator {
+    width: 56px;
+  }
+  .model-poster {
+    inset-inline: 0.6rem;
+  }
+  .stage-crumbs {
+    margin-bottom: -0.25rem;
+  }
+  .stage-say {
+    margin-top: 0.25rem;
+    font-size: var(--t-body);
+  }
+  .stage-search {
+    display: none;
+  }
+  .anatomy-stage .panel:not(.is-tall) {
+    max-height: 50%;
+  }
+  .stage-title .advert-answer {
+    margin-top: 0.4rem;
+    font-size: var(--t-small);
+  }
+  .stage-open {
+    margin-top: 0.6rem;
+  }
+  .anatomy-stage.has-panel .stage-say {
+    display: none;
+  }
+  .anatomy-label {
+    font-size: calc(max(var(--size, 1.25) * 0.68rem, 0.8125rem));
+  }
+  .sea-names span {
+    font-size: 0.875rem;
+  }
+  /* The oceans have no room beside the land on a phone. */
+  .sea-names span:nth-child(-n + 2),
+  .sea-names span:nth-child(n + 4) {
+    display: none;
+  }
+  .anatomy-slice-label {
+    max-width: 9.5rem;
+    min-height: 48px;
+    padding: 0.25rem 0.6rem;
+    border-right-width: 7px;
+    font-size: var(--t-small);
+  }
+  .anatomy-slice-label small {
+    display: none;
+  }
+  .stage-dock {
+    left: 0;
+    gap: 0.5rem;
+    padding: 0.6rem 0.5rem 0.6rem var(--gutter);
+    border-radius: var(--r-plate) var(--r-plate) 0 0;
+  }
+  .stage-dock > .slider {
+    flex: 1;
+    width: auto;
+  }
+  .stage-zoom {
+    display: none;
+  }
+  .stage-actions .is-compact {
+    display: inline-flex;
+  }
+  .stage-options {
+    padding-inline: var(--gutter);
+    border-radius: var(--r-plate) var(--r-plate) 0 0;
+  }
+  .stage-key,
+  .anatomy-stage[data-level] .stage-key {
+    display: none;
+  }
+}
+
+/* A phone on its side: the title keeps to the corner and the notes make room. */
+@media (max-height: 520px) and (min-width: 641px) {
+  .stage-title h1 {
+    font-size: 2.5rem;
+  }
+  .stage-search,
+  .stage-title .advert-answer,
+  .stage-key {
+    display: none;
+  }
+}
+.advert-checked .num {
+  white-space: nowrap;
+}

@@ -9,14 +9,14 @@ import type { ProvinceCode } from "./types";
 export const LAND_LAYERS = [
   {
     id: "land",
-    name: "Land & boundaries",
+    name: "Land cover",
     colour: LAYERS.land,
     description:
       "District boundaries provide the geographic frame. Open a verified parcel in the terrain view for its cadastral outline.",
   },
   {
     id: "soil",
-    name: "Soil & suitability",
+    name: "Soil",
     colour: LAYERS.soil,
     description:
       "Soil samples and field assessments are still required. This slice organises soil information; its thickness and colour do not represent measured geology.",
@@ -106,6 +106,11 @@ export function modelDistance(span: number, aspect: number, fov = 38) {
     1.12;
   return Math.min(650, Math.max(50, distance));
 }
+/**
+ * Heights for a column of labels: each beside what it names, pushed down only
+ * as far as it takes not to touch the one above, and the column kept inside
+ * its range.
+ */
 export function spacedLabels(
   desired: number[],
   min: number,
@@ -117,11 +122,13 @@ export function spacedLabels(
     gap,
     Math.max(0, (max - min) / Math.max(1, desired.length - 1)),
   );
-  const start = Math.max(
-    min,
-    Math.min(Math.min(...desired), max - effective * (desired.length - 1)),
-  );
-  return desired.map((_, i) => start + i * effective);
+  const placed: number[] = [];
+  for (const [i, y] of desired.entries())
+    placed.push(Math.max(y, i ? placed[i - 1] + effective : min));
+  // Anything past the end is pushed back up, last first.
+  for (let i = placed.length - 1, floor = max; i >= 0; i--, floor -= effective)
+    placed[i] = Math.min(placed[i], floor);
+  return placed;
 }
 
 export function noticeCountLabel(notices: FarmNotice[], now = new Date()) {

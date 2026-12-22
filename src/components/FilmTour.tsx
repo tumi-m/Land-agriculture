@@ -18,7 +18,7 @@ const FILM_MADE = "2026-10-14";
 export default function FilmTour() {
   const placement = noticePlacement();
   return (
-    <section aria-labelledby="film-tour-title" className="film-tour">
+    <section id="film" aria-labelledby="film-tour-title" className="film-tour">
       <video
         className="film-tour-video"
         controls
@@ -33,10 +33,11 @@ export default function FilmTour() {
         <source src="/media/launch-720p.mp4" type="video/mp4" />
       </video>
       <div className="film-tour-text">
-        <p className="eyebrow">A 25-second tour</p>
-        <h2 id="film-tour-title" className="font-display text-ink">
-          The land, the notices, and the wait
-        </h2>
+        <h2 id="film-tour-title">The land, the notices and the wait</h2>
+        <p>
+          A 25-second film. Music only, no speech: everything it says is on
+          screen and written here.
+        </p>
         <ol id="film-tour-summary" className="film-tour-beats">
           <li>
             <b>
@@ -44,7 +45,7 @@ export default function FilmTour() {
             </b>{" "}
             fall into place in 3D.
             <SourceNote
-              source="District boundaries: Code for Germany click_that_hood, names updated to current official names"
+              source="District boundaries: Code for Germany, names updated to current official names"
               date={STATS.boundaries.date}
             />
           </li>
@@ -69,10 +70,7 @@ export default function FilmTour() {
             />
           </li>
         </ol>
-        <p className="film-tour-note">
-          Made {shortDate(FILM_MADE)} from these figures. Music only, no
-          speech: everything the film says is on screen and written here.
-        </p>
+        <p>Made {shortDate(FILM_MADE)} from these figures.</p>
       </div>
     </section>
   );

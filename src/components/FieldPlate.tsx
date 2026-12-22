@@ -61,7 +61,7 @@ export default function FieldPlate({
         </pattern>
         <linearGradient id={`wash-${seed}-${variant}`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="rgb(var(--land-500))" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="rgb(var(--clay))" stopOpacity="0.1" />
+          <stop offset="100%" stopColor="rgb(var(--accent))" stopOpacity="0.1" />
         </linearGradient>
       </defs>
 
@@ -104,16 +104,16 @@ export default function FieldPlate({
         <g>
           <path
             d={blob(250, 330, 78, 0.3, rand)}
-            fill="rgb(var(--clay))"
+            fill="rgb(var(--accent))"
             fillOpacity="0.12"
-            stroke="rgb(var(--clay))"
+            stroke="rgb(var(--accent))"
             strokeOpacity="0.5"
           />
           <path
             d={blob(600, 180, 52, 0.35, rand)}
-            fill="rgb(var(--clay))"
+            fill="rgb(var(--accent))"
             fillOpacity="0.12"
-            stroke="rgb(var(--clay))"
+            stroke="rgb(var(--accent))"
             strokeOpacity="0.5"
           />
           <path
@@ -128,7 +128,7 @@ export default function FieldPlate({
             [250, 330],
             [600, 180],
           ].map(([x, y]) => (
-            <circle key={x} cx={x} cy={y} r="6" fill="rgb(var(--clay))" />
+            <circle key={x} cx={x} cy={y} r="6" fill="rgb(var(--accent))" />
           ))}
         </g>
       )}
@@ -151,7 +151,7 @@ export default function FieldPlate({
                 />
                 <path
                   d={`M${x} 160 L${x + 52} 118 L${x + 104} 160`}
-                  fill="rgb(var(--clay))"
+                  fill="rgb(var(--accent))"
                   fillOpacity="0.16"
                   stroke="rgb(var(--ink))"
                   strokeOpacity="0.4"
@@ -178,7 +178,7 @@ export default function FieldPlate({
             d={blob(400, 260, 150, 0.18, rand)}
             fill="rgb(var(--land-500))"
             fillOpacity="0.14"
-            stroke="rgb(var(--clay))"
+            stroke="rgb(var(--accent))"
             strokeWidth="2.5"
           />
           {Array.from({ length: 5 }, (_, i) => (
@@ -190,7 +190,7 @@ export default function FieldPlate({
               strokeOpacity="0.12"
             />
           ))}
-          <circle cx="400" cy="260" r="5" fill="rgb(var(--clay))" />
+          <circle cx="400" cy="260" r="5" fill="rgb(var(--accent))" />
         </g>
       )}
 

@@ -1,5 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
+/** A server that is already running, to test against instead of starting one. */
+const running = process.env.E2E_BASE_URL;
+
 /**
  * Measurement runs only: `npm run quality` and `npm run perf`. The main
  * playwright.config.ts keeps these specs out of the CI e2e gate, and this
@@ -16,15 +19,17 @@ export default defineConfig({
   workers: 1,
   expect: { timeout: 20_000 },
   use: {
-    baseURL: "http://localhost:3100",
+    baseURL: running ?? "http://localhost:3100",
     launchOptions: {
       args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
     },
   },
-  webServer: {
-    command: "npm run dev -- -p 3100",
-    port: 3100,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
+  webServer: running
+    ? undefined
+    : {
+        command: "npm run dev -- -p 3100",
+        port: 3100,
+        reuseExistingServer: true,
+        timeout: 120_000,
+      },
 });

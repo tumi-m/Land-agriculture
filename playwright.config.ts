@@ -1,5 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
+/** A server that is already running, to test against instead of starting one. */
+const running = process.env.E2E_BASE_URL;
+
 export default defineConfig({
   testDir: "./e2e",
   testMatch: /.*\.spec\.ts/,
@@ -20,21 +23,23 @@ export default defineConfig({
   workers: 1,
   expect: { timeout: 20_000 },
   use: {
-    baseURL: "http://localhost:3100",
+    baseURL: running ?? "http://localhost:3100",
     launchOptions: {
       args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
     },
   },
-  webServer: {
-    // CI serves the production build. `next dev` compiles each route on its
-    // first request, and on a two-core runner that lands on top of software
-    // rendering — the page is still being built when the first assertion
-    // waits on it. Locally `dev` stays, so the loop keeps its fast edit cycle.
-    command: process.env.CI
-      ? "npm run start -- -p 3100"
-      : "npm run dev -- -p 3100",
-    port: 3100,
-    reuseExistingServer: true,
-    timeout: 120_000,
-  },
+  webServer: running
+    ? undefined
+    : {
+        // CI serves the production build. `next dev` compiles each route on its
+        // first request, and on a two-core runner that lands on top of software
+        // rendering — the page is still being built when the first assertion
+        // waits on it. Locally `dev` stays, so the loop keeps its fast edit cycle.
+        command: process.env.CI
+          ? "npm run start -- -p 3100"
+          : "npm run dev -- -p 3100",
+        port: 3100,
+        reuseExistingServer: true,
+        timeout: 120_000,
+      },
 });

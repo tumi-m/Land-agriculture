@@ -1,0 +1,268 @@
+/*
+ * The panel (src/components/ui/Panel.tsx) and what is read in it: a place, a
+ * layer's measurements, a farm advert. A side plate on a wide screen, a
+ * bottom sheet on a small one.
+ */
+.panel {
+  position: absolute;
+  z-index: 12;
+  inset: var(--header) 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: var(--panel);
+  border-radius: var(--r-plate) 0 0 0;
+  background: rgb(var(--paper));
+  color: rgb(var(--ink));
+}
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  padding: 1rem 0.75rem 0.5rem 1.6rem;
+}
+.panel-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.panel-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--letter);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.panel-head h2 i {
+  flex: none;
+  width: 22px;
+  height: 14px;
+  border-radius: 2px;
+}
+.panel-kicker {
+  font-size: var(--t-small);
+  color: rgb(var(--muted));
+}
+.panel-size {
+  display: none;
+}
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1.6rem 2.25rem;
+  /* The text runs on below the edge, rather than being cut by it. */
+  mask-image: linear-gradient(#000 calc(100% - 2.25rem), transparent);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--rule)) transparent;
+}
+.panel-body > * + *,
+.panel-body section > * + *,
+.adverts > * + * {
+  margin-top: 0.8rem;
+}
+.province > section + section {
+  margin-top: 1.9rem;
+}
+.panel-body h3 {
+  font-size: var(--t-lead);
+  font-weight: 700;
+  line-height: 1.25;
+}
+.panel-body h3 + * {
+  margin-top: 0.4rem;
+}
+
+@media (max-width: 900px) {
+  .panel {
+    inset: auto 0 0;
+    width: auto;
+    max-height: 56%;
+    border-radius: var(--r-plate) var(--r-plate) 0 0;
+    transition: max-height 260ms var(--ease);
+  }
+  .panel.is-tall {
+    max-height: calc(100% - var(--header));
+    height: 100%;
+  }
+  .explorer:not([data-view="model"]) .panel.is-tall {
+    max-height: 100%;
+  }
+  .panel-head {
+    position: relative;
+    padding: 1.15rem 0.5rem 0.5rem var(--gutter);
+    touch-action: none;
+    cursor: grab;
+  }
+  .panel-head::before {
+    content: "";
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    width: 2.75rem;
+    height: 4px;
+    margin-left: -1.375rem;
+    border-radius: 2px;
+    background: rgb(var(--rule));
+  }
+  .panel-head h2 {
+    font-size: 1.5rem;
+  }
+  .panel-size {
+    display: grid;
+  }
+  .panel-body {
+    padding: 0 var(--gutter) 1.5rem;
+  }
+}
+
+/* --- Rows: districts, adverts, offices --------------------------------------- */
+.rows > li + li,
+.rows > button + button {
+  border-top: 1px solid rgb(var(--rule));
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  align-items: center;
+  width: calc(100% + 1.2rem);
+  min-height: 52px;
+  margin: 0 -0.6rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--r-control);
+  text-align: left;
+  line-height: 1.3;
+  transition: background-color 140ms;
+}
+.row:hover {
+  background: rgb(var(--raised));
+}
+.row[aria-pressed="true"],
+.row[aria-current="true"] {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+.row b {
+  font-weight: 700;
+}
+.row small {
+  font-size: var(--t-small);
+  color: rgb(var(--muted));
+}
+.row[aria-pressed="true"] small,
+.row[aria-current="true"] small {
+  color: inherit;
+}
+.row > :nth-child(even) {
+  text-align: right;
+}
+
+/* --- A province -------------------------------------------------------------- */
+.place-figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem 1.25rem;
+}
+.phones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.officials li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.7rem 0;
+}
+.officials small {
+  color: rgb(var(--muted));
+  font-size: var(--t-small);
+}
+.officials a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.officials li + li {
+  border-top: 1px solid rgb(var(--rule));
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.place-figures dt {
+  font-size: var(--t-note);
+  line-height: 1.3;
+  color: rgb(var(--muted));
+}
+.place-figures dd {
+  font-weight: 700;
+}
+
+/* --- Adverts ------------------------------------------------------------------- */
+.adverts-count {
+  font-size: var(--t-lead);
+}
+.adverts-note {
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: rgb(var(--muted));
+}
+.adverts-tools {
+  display: grid;
+  gap: 0.75rem;
+}
+.adverts .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+}
+.advert-checked {
+  color: rgb(var(--muted));
+}
+.stage-title .advert-checked {
+  color: inherit;
+}
+.advert-status {
+  color: rgb(var(--good));
+  font-weight: 700;
+}
+.advert-status.is-past {
+  color: rgb(var(--muted));
+  font-weight: 400;
+}
+.row[aria-current="true"] .advert-status {
+  color: inherit;
+}
+
+/* --- A district's layers -------------------------------------------------------- */
+.layer-tabs {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: rgb(var(--paper));
+}
+.layer-tabs .segmented button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.3rem;
+  min-height: 54px;
+  padding-inline: 0.2rem;
+}
+.layer-tabs .segmented i {
+  width: 24px;
+  height: 6px;
+  border-radius: 3px;
+}
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}

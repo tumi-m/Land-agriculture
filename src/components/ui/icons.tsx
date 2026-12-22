@@ -117,3 +117,52 @@ export const IconSpeaker = ({ on, ...p }: IconProps & { on: boolean }) => (
     {on ? <path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10" /> : <path d="M16 9.5l5 5m0-5l-5 5" />}
   </Icon>
 );
+
+export const IconMenu = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </Icon>
+);
+
+export const IconMore = (p: IconProps) => (
+  <Icon {...p} strokeWidth={3.4}>
+    <path d="M5.5 12h.01M12 12h.01M18.5 12h.01" />
+  </Icon>
+);
+
+export const IconPlus = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
+
+export const IconMinus = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h14" />
+  </Icon>
+);
+
+export const IconChevronRight = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 6l6 6-6 6" />
+  </Icon>
+);
+
+export const IconChevronLeft = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M15 6l-6 6 6 6" />
+  </Icon>
+);
+
+/** Stays on this page and moves on: the next step, the next place. */
+export const IconArrowRight = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h14M13 6l6 6-6 6" />
+  </Icon>
+);
+
+export const IconLayers = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 4l9 5-9 5-9-5zM3.5 13.5L12 18l8.5-4.5" />
+  </Icon>
+);

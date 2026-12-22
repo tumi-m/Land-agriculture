@@ -151,6 +151,23 @@ export const PROVINCE_LABELS = PROVINCE_ORDER.map((code) => {
   return { code, x: box.cx + dx, y: box.cy + dy };
 });
 
+/**
+ * Where each province's name is lettered on the relief model, by lon/lat:
+ * over open country, clear of its neighbours' names, of the coast and of the
+ * pins that mark districts with state farm adverts.
+ */
+export const PROVINCE_NAMES_AT: Record<ProvinceCode, [number, number]> = {
+  NC: [21.4, -30.35],
+  WC: [21.1, -33.35],
+  EC: [25.9, -32.1],
+  FS: [27.1, -27.85],
+  NW: [24.6, -26.55],
+  LP: [27.9, -23.95],
+  GP: [28.05, -26.2],
+  MP: [29.75, -27.05],
+  KZN: [30.2, -30],
+};
+
 export const DISTRICT_BOXES: Record<string, Box> = DISTRICTS.reduce(
   (acc, district) => {
     acc[district.id] = boundsOf(district.geometry);
@@ -273,7 +290,7 @@ export function projectedRings(geometry: GeoJSON.MultiPolygon | GeoJSON.Polygon)
     return closed ? merged.concat([merged[0]]) : merged;
   };
 
-  const EPSILON = 0.15; // world units — roughly 2 km on the ground
+  const EPSILON = 0.04; // world units — roughly 600 m on the ground
 
   return polygons
     .map((rings) => ({

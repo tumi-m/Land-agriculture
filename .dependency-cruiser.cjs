@@ -13,21 +13,20 @@ module.exports = {
       name: "maplibre-stays-in-map-components",
       severity: "error",
       comment:
-        "MapLibre is configured inside the designated map components. Everything else reads LayerDefs and store state. (Until P1.5 lands, AtlasMap and InfrastructureOverlay are the designated homes.)",
-      from: { path: "^src", pathNot: ["^src/components/AtlasMap.tsx", "^src/components/InfrastructureOverlay.tsx"] },
+        "MapLibre is configured inside the Land view: AtlasMap, InfrastructureOverlay and src/components/land. Everything else reads LayerDefs and store state.",
+      from: { path: "^src", pathNot: ["^src/components/AtlasMap.tsx", "^src/components/InfrastructureOverlay.tsx", "^src/components/land/"] },
       to: { dependencyTypes: ["core", "localmodule"], path: "maplibre-gl" },
     },
     {
       name: "three-stays-in-scene-code",
       severity: "error",
       comment:
-        "three.js belongs to the 3D scene: src/scene, the ModelView and LandScene wrappers, and the DEM helper. Other modules never touch the renderer. (Until M2.4 lands, LandScene is one of the designated homes.)",
+        "three.js belongs to the 3D scene: src/scene, the ModelView wrapper and its scene hook, and the DEM helper. Other modules never touch the renderer.",
       from: {
         path: "^src",
         pathNot: [
           "^src/components/explorer/ModelView.tsx",
           "^src/components/explorer/useModelScene.ts",
-          "^src/components/LandScene.tsx",
           "^src/scene/",
           "^src/lib/dem.ts",
         ],

@@ -26,6 +26,7 @@
     "quality": "node scripts/quality.mjs",
     "quality:baseline": "node scripts/quality.mjs --write-baseline",
     "perf": "node scripts/perf.mjs",
+    "poster": "node scripts/poster.mjs",
     "shots:update": "playwright test e2e/screens.spec.ts --update-snapshots",
     "check": "npm run typecheck && npm run lint && npm run graph && npm test"
   },

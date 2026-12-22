@@ -10,11 +10,11 @@ export function SourceNote({
   resolution?: string;
   note?: string;
 }) {
-  const parts = [source, resolution, date].filter(Boolean).join(" · ");
+  const parts = [source, resolution, date].filter(Boolean).join(", ");
   return (
     <small className="source-note">
       <span className="num">{parts}</span>
-      {note && <span> — {note}</span>}
+      {note && <span>. {note}</span>}
     </small>
   );
 }

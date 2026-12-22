@@ -1,66 +1,52 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * The guide's section links, with the section being read marked. On a long
- * page the bar is the only map of where you are; without it every link looked
- * the same wherever you had scrolled to.
+ * page this is the only map of where you are. A list beside the sheet on a
+ * wide screen; a strip under the header on a small one.
  */
 export default function SectionNav({
   sections,
 }: {
-  sections: { id: string; n: string; label: string }[];
+  sections: { id: string; label: string }[];
 }) {
-  const [current, setCurrent] = useState<string | null>(null);
+  const nav = useRef<HTMLElement>(null);
+  const [current, setCurrent] = useState(sections[0].id);
 
   useEffect(() => {
-    const nodes = sections
-      .map((s) => document.getElementById(s.id))
-      .filter((n): n is HTMLElement => n !== null);
-    // A section is current while its top is in the upper part of the
-    // viewport, under the sticky bars.
+    // A section is current while it crosses a line in the upper part of the
+    // screen, under the sticky bars.
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setCurrent(visible[0].target.id);
+        const visible = entries.find((e) => e.isIntersecting);
+        if (visible) setCurrent(visible.target.id);
       },
-      { rootMargin: "-25% 0px -60% 0px" },
+      { rootMargin: "-30% 0px -70% 0px" },
     );
-    nodes.forEach((n) => observer.observe(n));
+    for (const { id } of sections) {
+      const node = document.getElementById(id);
+      if (node) observer.observe(node);
+    }
     return () => observer.disconnect();
   }, [sections]);
 
-  // On a phone the bar scrolls sideways; keep the current section in it.
+  // The strip scrolls sideways; keep the current section in it. Only the
+  // strip moves: scrollIntoView would interrupt the page's own scrolling.
   useEffect(() => {
-    if (!current) return;
-    const link = document.querySelector<HTMLElement>(
-      `.guide-sections a[href="#${current}"]`,
-    );
-    link?.scrollIntoView({
-      block: "nearest",
-      inline: "nearest",
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
-    });
+    const link = nav.current?.querySelector<HTMLElement>(`a[href="#${current}"]`);
+    if (link) nav.current?.scrollTo({ left: link.offsetLeft - 16 });
   }, [current]);
 
   return (
-    <nav
-      aria-label="Guide sections"
-      className="guide-sections flex gap-1 whitespace-nowrap py-1"
-    >
+    <nav ref={nav} aria-label="Guide sections" className="guide-sections">
       {sections.map((s) => (
         <a
           key={s.id}
           href={`#${s.id}`}
           aria-current={current === s.id ? "location" : undefined}
-          className="flex min-h-[44px] items-center gap-2 border-b-2 border-transparent px-3 text-sm text-muted transition-colors hover:text-ink"
         >
-          <span className="num text-2xs text-faint">{s.n}</span>
           {s.label}
         </a>
       ))}

@@ -41,7 +41,6 @@ export default function FarmBudget({ scope }: { scope: string }) {
     complete && !invalid ? calculateBudget(budget, 1, enterprise) : null;
   return (
     <section className="farm-budget">
-      <p className="eyebrow">CAPITAL & SCENARIOS</p>
       <h3>Build a farming case</h3>
       <p className="dossier-note">
         {scope}. Your assumptions drive these calculations. A model does not

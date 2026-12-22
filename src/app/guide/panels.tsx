@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Pathfinder from "@/components/Pathfinder";
-import ProvinceRanking from "@/components/ProvinceRanking";
 import { PROVINCE_ORDER } from "@/content/provinces";
 import type { Scale } from "@/lib/pathfinder";
 import type { ProvinceCode } from "@/lib/types";
@@ -42,21 +41,6 @@ export function PathfinderPanel() {
         const url = new URL(window.location.href);
         url.searchParams.set("province", code);
         window.history.replaceState(null, "", url);
-      }}
-    />
-  );
-}
-
-/**
- * The province ranking on the guide page. There is no map here, so choosing
- * a province opens the explorer focused on it.
- */
-export function RankingPanel() {
-  return (
-    <ProvinceRanking
-      selected={null}
-      onSelect={(code) => {
-        window.location.assign(`/?province=${code}`);
       }}
     />
   );

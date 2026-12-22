@@ -44,6 +44,22 @@ test("presetFor finds the matching preset and rejects a free orbit", () => {
   assert.equal(presetFor(presetDirection(DEFAULT_PRESET)), DEFAULT_PRESET);
 });
 
+test("a phone's taller three-quarter view is still the three-quarter preset", () => {
+  const wide = presetDirection("three-quarter");
+  const tall = presetDirection("three-quarter", true);
+  assert.ok(Math.abs(tall.length() - 1) < 1e-6, "not a unit direction");
+  // Looks further down, so the country fills a stage taller than it is wide.
+  assert.ok(cameraAngle(tall) < cameraAngle(wide) - 5);
+  assert.ok(cameraAngle(tall) > cameraAngle(presetDirection("top")) + 15);
+  assert.equal(presetFor(tall), "three-quarter");
+  // Only the resting view has a phone variant.
+  for (const id of ["top", "side"] as const)
+    assert.deepEqual(presetDirection(id, true), presetDirection(id));
+  // The preset's own vector is never handed out to be changed.
+  tall.set(0, 0, 0);
+  assert.equal(presetFor(presetDirection("three-quarter", true)), "three-quarter");
+});
+
 test("the sheet inset leaves the stage beside a wide sheet", () => {
   assert.equal(sheetInset(1440, 400), 1040);
   assert.equal(sheetInset(1440, 1440), 0);

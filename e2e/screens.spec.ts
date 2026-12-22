@@ -20,7 +20,7 @@ for (const view of VIEWS) {
     await page.goto("/");
     // The first WebGL frame (or its loading state) before the shot.
     await page
-      .locator("canvas, .anatomy-loading")
+      .locator("canvas, .stage-state")
       .first()
       .waitFor({ state: "visible", timeout: 20_000 });
     await page.waitForTimeout(600);

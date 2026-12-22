@@ -1,0 +1,708 @@
+/*
+ * The Land view: the real terrain edge to edge, cut out of the sea. The place
+ * and its adverts stand on a plate at the left, what is being read in the
+ * panel at the right, the controls on the panel's edge, and the scale and
+ * credits in a margin of water along the foot.
+ */
+.land-view {
+  /* What the plates take from each side of the map. */
+  --left: var(--panel);
+  --right: 0px;
+  --foot: 0px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: rgb(var(--sea));
+}
+.land-view:not([data-open="none"]) {
+  --right: var(--panel);
+}
+.terrain-map,
+.terrain-canvas {
+  position: absolute;
+  inset: 0;
+}
+.terrain-canvas > * {
+  transition: opacity 450ms var(--ease);
+}
+.terrain-map[data-painted="false"] .terrain-canvas > * {
+  opacity: 0;
+}
+.terrain-canvas .maplibregl-canvas {
+  outline: none;
+}
+.terrain-canvas:has(.maplibregl-canvas:focus-visible) {
+  box-shadow: inset 0 0 0 4px rgb(var(--ink));
+}
+.terrain-map[data-tap="spot"] .maplibregl-canvas-container.maplibregl-interactive {
+  cursor: crosshair;
+}
+.land-view .panel {
+  top: 0;
+  z-index: 12;
+}
+
+/* --- The place and its adverts ------------------------------------------------ */
+.land-place {
+  position: absolute;
+  z-index: 10;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--panel);
+  border-radius: 0 var(--r-plate) 0 0;
+  background: rgb(var(--paper));
+}
+/* With no list under it, the plate is only as tall as the name. */
+.land-place:not(:has(.land-list)) {
+  bottom: auto;
+  border-radius: 0 0 var(--r-plate) 0;
+}
+.land-place-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.5rem 0.9rem var(--gutter);
+}
+.land-place h1 {
+  font-family: var(--letter);
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  outline-offset: 4px;
+  animation: motion-name 420ms var(--ease) both;
+}
+.land-place .locator {
+  width: 72px;
+}
+.land-list {
+  flex: 1;
+  min-height: 0;
+  padding: 0 1.5rem 1.75rem var(--gutter);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--rule)) transparent;
+}
+.land-about {
+  width: 100%;
+  margin-top: 1rem;
+}
+
+/* --- Lettering and pins --------------------------------------------------------- */
+.terrain-pin {
+  align-content: center;
+  padding-block: 0;
+}
+.terrain-pin[hidden] {
+  display: none;
+}
+.terrain-pin[aria-pressed="true"] {
+  text-decoration-color: currentColor;
+}
+/* Its pin already marks the place. */
+.terrain-pin.is-dot.has-pin {
+  visibility: hidden;
+}
+.terrain-sea-name {
+  z-index: 1;
+  font-family: var(--letter);
+  font-size: 1.125rem;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: rgb(var(--sea-ink));
+  pointer-events: none;
+}
+.farm-area-pin,
+.farm-parcel-pin {
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+/* The model's pin: a white middle in a ring of government land's magenta. */
+.farm-area-pin i,
+.farm-parcel-pin i {
+  width: 18px;
+  height: 18px;
+  border: 4.5px solid var(--pin);
+  border-radius: 50%;
+  background: var(--pin-middle);
+  transition: scale 160ms var(--ease);
+}
+/* A farm whose boundary is matched: the same mark the other way round. */
+.farm-parcel-pin i {
+  border-width: 3px;
+  border-color: var(--pin-middle);
+  background: var(--pin);
+}
+:is(.farm-area-pin, .farm-parcel-pin):hover i {
+  scale: 1.2;
+}
+:is(.farm-area-pin, .farm-parcel-pin):focus-visible {
+  outline-color: rgb(var(--land-ink));
+  background: rgb(var(--land-halo));
+}
+:is(.farm-area-pin, .farm-parcel-pin).is-here {
+  z-index: 4;
+}
+:is(.farm-area-pin, .farm-parcel-pin).is-here i {
+  outline: 4px solid rgb(var(--land-ink));
+  scale: 1.35;
+}
+.is-far i {
+  opacity: 0.55;
+}
+.farm-parcel-pin span {
+  position: absolute;
+  top: calc(50% + 13px);
+  display: none;
+  font-family: var(--ui);
+  font-size: var(--t-small);
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: rgb(var(--land-state));
+  --halo: rgb(var(--land-halo) / 0.82);
+}
+.farm-parcel-pin.is-named span {
+  display: block;
+}
+.farm-parcel-pin.is-here span {
+  top: calc(50% + 19px);
+}
+.inspection-pin {
+  z-index: 4;
+  width: 26px;
+  height: 26px;
+  border: 5px solid rgb(var(--land-ink));
+  border-radius: 50%;
+  background: rgb(var(--land-halo) / 0.35);
+  outline: 3px solid rgb(var(--land-halo));
+  pointer-events: none;
+}
+
+/* --- Controls -------------------------------------------------------------------- */
+.map-tools {
+  position: absolute;
+  z-index: 8;
+  top: 50%;
+  right: var(--right);
+  display: grid;
+  padding: 4px;
+  border-radius: var(--r-plate) 0 0 var(--r-plate);
+  transform: translateY(calc(-50% - 2.5rem));
+}
+.terrain-navigation {
+  display: grid;
+}
+.map-tools .icon-button:disabled {
+  opacity: 0.45;
+}
+.map-tilt {
+  font-size: var(--t-small);
+  font-weight: 700;
+}
+
+/* --- The margin ------------------------------------------------------------------- */
+.map-margin {
+  position: absolute;
+  z-index: 7;
+  right: var(--right);
+  bottom: 0;
+  left: var(--left);
+  padding: 1.4rem 1rem 0.6rem;
+  background: linear-gradient(rgb(var(--sea) / 0), rgb(var(--sea)) 1.4rem);
+  font-size: var(--t-note);
+  line-height: 1.4;
+}
+.map-margin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1.5rem;
+  padding-bottom: 0.25rem;
+}
+.map-inspection-toggle {
+  background: rgb(var(--sea-low));
+}
+.map-inspection-toggle button {
+  flex: none;
+  color: rgb(var(--ink));
+}
+.map-inspection-toggle button:not([aria-pressed="true"]):hover {
+  background: rgb(var(--paper) / 0.35);
+}
+.map-scale {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.map-scale-bar {
+  display: flex;
+  height: 9px;
+  outline: 1.5px solid rgb(var(--ink));
+}
+.map-scale-bar i {
+  flex: 1;
+  background: rgb(var(--ink));
+}
+.map-scale-bar i:nth-child(even) {
+  background: rgb(var(--paper));
+}
+.dark .map-scale-bar i:nth-child(even) {
+  background: rgb(var(--sea));
+}
+.terrain-readout {
+  font-size: var(--t-small);
+}
+/* One run of notes, so they wrap as one. */
+.map-says > p {
+  display: inline;
+}
+.map-pins::after {
+  content: " ";
+}
+.map-pins .state-pin {
+  border-color: var(--pin);
+  background: var(--pin-middle);
+}
+.map-pins .is-farm {
+  margin-left: 0.35rem;
+  border-width: 2.5px;
+  border-color: var(--pin-middle);
+  background: var(--pin);
+}
+.map-credits a {
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--ink) / 0.4);
+  text-underline-offset: 0.2em;
+}
+.map-credits a:hover {
+  text-decoration-color: currentColor;
+}
+
+/* --- States ------------------------------------------------------------------------- */
+.land-view .stage-state {
+  z-index: 6;
+  inset: 0 var(--right) 0 var(--left);
+  background: rgb(var(--sea));
+}
+.terrain-notice {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  right: calc(var(--right) + 4.5rem);
+  left: calc(var(--left) + 1rem);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 36rem;
+  padding: 0.5rem 0.4rem 0.5rem 1.1rem;
+  border-radius: 0 0 var(--r-plate) var(--r-plate);
+  background: rgb(var(--care));
+  color: rgb(var(--care-ink));
+  font-size: var(--t-small);
+  line-height: 1.4;
+}
+.terrain-notice p {
+  flex: 1;
+}
+
+/* --- What is read in the panel --------------------------------------------------------- */
+.land-view .panel-body > section + section,
+.land-view .panel-body > * + section {
+  margin-top: 1.75rem;
+}
+.land-advert .figure small {
+  font-family: var(--ui);
+  font-size: var(--t-lead);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.land-points {
+  display: grid;
+  gap: 0.35rem;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.land-points ::marker {
+  color: rgb(var(--faint));
+}
+.land-facts {
+  display: grid;
+  gap: 0.6rem;
+}
+.land-facts dt {
+  font-size: var(--t-note);
+  color: rgb(var(--muted));
+}
+.land-facts dd {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.land-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+}
+.land-retry {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}
+.land-view summary {
+  display: list-item;
+  min-height: 44px;
+  padding-block: 0.6rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.land-table {
+  width: 100%;
+  text-align: right;
+}
+.land-table :is(th, td) {
+  padding: 0.4rem 0;
+}
+.land-table th:first-child {
+  text-align: left;
+}
+.land-table tbody th {
+  font-weight: 400;
+}
+.land-table tbody tr {
+  border-top: 1px solid rgb(var(--rule));
+}
+.rain-chart {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  font-size: var(--t-note);
+  text-align: center;
+}
+.rain-chart > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.rain-chart i {
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: rgb(var(--accent));
+}
+.rain-chart small {
+  font-size: inherit;
+  color: rgb(var(--muted));
+}
+
+/* The farm budget: the reader's own figures, and what they come to. */
+.farm-budget,
+.farm-budget > div,
+.budget-fields {
+  display: grid;
+  gap: 0.8rem;
+}
+.budget-fields {
+  padding-top: 0.4rem;
+}
+.dossier-note {
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: rgb(var(--muted));
+}
+.dossier-callout {
+  padding: 0.75rem 1rem;
+  border-radius: var(--r-control);
+  background: rgb(var(--raised));
+  font-size: var(--t-small);
+}
+.dossier-field {
+  display: grid;
+  gap: 0.3rem;
+  font-size: var(--t-small);
+  font-weight: 600;
+}
+.dossier-field :is(input, select) {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.85rem;
+  border: 1.5px solid rgb(var(--faint));
+  border-radius: var(--r-control);
+  background: rgb(var(--paper));
+  font: inherit;
+  font-size: var(--t-body);
+  font-weight: 400;
+}
+.dossier-field :is(input, select):focus {
+  outline: 3px solid rgb(var(--accent));
+  border-color: transparent;
+}
+.dossier-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.dossier-stats small,
+.scenario-cards :is(small, span) {
+  display: block;
+  font-size: var(--t-note);
+  line-height: 1.35;
+  color: rgb(var(--muted));
+}
+.dossier-stats strong,
+.scenario-cards strong {
+  font-family: var(--letter);
+  font-size: var(--t-h3);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.scenario-cards > div,
+.cash-row {
+  padding: 0.6rem 0;
+  border-top: 1px solid rgb(var(--rule));
+}
+.cash-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.farm-budget h4 {
+  font-weight: 700;
+}
+.dossier-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--accent) / 0.45);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
+}
+
+/* Room for one plate: the panel takes it, and the place keeps its name. */
+@media (max-width: 1359px) {
+  .land-view:not([data-open="none"]) {
+    --left: 0px;
+  }
+  .land-view:not([data-open="none"]) .terrain-notice {
+    left: calc(var(--panel) + 1rem);
+  }
+}
+
+/* --- Tablets: a band of water, the land, and one sheet ----------------------------------- */
+@media (max-width: 900px) {
+  .land-view,
+  .land-view:not([data-open="none"]) {
+    /* The band, and the sheet at rest. The land keeps the rest: at least
+       45% of the view, down to a phone. */
+    --band: 5.5rem;
+    --sheet: 45%;
+    --left: 0px;
+    --right: 0px;
+  }
+  .land-view:not(:has(.stage-crumbs)) {
+    --band: 3.4rem;
+  }
+  .land-place,
+  .land-place:not(:has(.land-list)) {
+    inset: 0 0 auto;
+    width: auto;
+    border-radius: 0;
+    background: none;
+    pointer-events: none;
+  }
+  .land-place > * {
+    pointer-events: auto;
+  }
+  .land-place-head {
+    background: linear-gradient(rgb(var(--sea)) 60%, rgb(var(--sea) / 0));
+    align-items: center;
+    padding: 0 var(--gutter) 0.7rem;
+  }
+  .land-place-head > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .land-place h1 {
+    font-size: 2.25rem;
+  }
+  .land-place .locator {
+    display: none;
+  }
+  .land-view .panel {
+    top: auto;
+    bottom: 0;
+    height: var(--sheet);
+    max-height: none;
+  }
+  .land-view .panel.is-tall {
+    height: 100%;
+  }
+  /* The sheet covers the foot of the map: only the credits stay in sight. */
+  .land-view:not([data-open="none"]) .map-margin {
+    bottom: var(--sheet);
+    padding: 0.2rem var(--gutter);
+    background: rgb(var(--sea));
+  }
+  /* The water runs on behind the sheet's rounded corners. */
+  .land-view:not([data-open="none"]) .map-margin::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--r-plate);
+    background: inherit;
+  }
+  .land-view:not([data-open="none"]) .map-margin > :not(.map-credits),
+  .land-view:not([data-open="none"]) .map-credits-more {
+    display: none;
+  }
+  .land-view:not([data-open="none"]) .land-place :is(.stage-crumbs, .land-open) {
+    display: none;
+  }
+  .land-view:not([data-open="none"]) .land-place-head {
+    padding-block: 0.1rem 0.4rem;
+  }
+  .land-view:not([data-open="none"]) .land-place h1 {
+    font-size: 1.625rem;
+  }
+  .land-view:not([data-open="none"]) .map-tools {
+    top: calc((100% - var(--sheet)) / 2);
+    transform: translateY(-50%);
+  }
+  .land-view:not([data-open="none"]) .is-turn {
+    display: none;
+  }
+  /* A tall sheet has the view to itself. */
+  .land-view:has(.panel.is-tall) :is(.map-tools, .map-margin, .land-place, .terrain-notice) {
+    visibility: hidden;
+  }
+  .land-view .stage-state {
+    inset: var(--band) 0 0;
+  }
+  .terrain-notice,
+  .land-view:not([data-open="none"]) .terrain-notice {
+    top: var(--band);
+    right: 4.5rem;
+    left: 0;
+    border-radius: 0 0 var(--r-plate) 0;
+    padding-left: var(--gutter);
+  }
+  .land-view:not([data-open="none"]) .terrain-notice {
+    display: none;
+  }
+  .map-margin {
+    padding-inline: var(--gutter);
+  }
+}
+
+@media (max-width: 640px) {
+  .land-view,
+  .land-view:not([data-open="none"]) {
+    --band: 5rem;
+    --sheet: 43%;
+  }
+  .land-view:not(:has(.stage-crumbs)) {
+    --band: 3.4rem;
+  }
+  .land-place h1 {
+    font-size: 2rem;
+  }
+  .land-place .stage-crumbs {
+    margin-bottom: -0.35rem;
+  }
+  .map-margin {
+    padding-block: 1.4rem 0.5rem;
+  }
+  .map-margin-row {
+    gap: 0.35rem 1rem;
+  }
+  .map-inspection-toggle {
+    width: 100%;
+  }
+  .map-inspection-toggle button {
+    flex: 1;
+  }
+  .map-pins-farm,
+  .map-credits-more {
+    display: none;
+  }
+  .land-view:not([data-open="none"]) .is-zoom {
+    display: none;
+  }
+  .terrain-readout,
+  .map-scale {
+    font-size: var(--t-note);
+  }
+}
+
+/* A short screen: fingers turn the map, and the notes give way to it. */
+@media (max-height: 700px) and (max-width: 900px) {
+  .land-view,
+  .land-view:not([data-open="none"]) {
+    --sheet: 40%;
+  }
+  .map-tools {
+    transform: translateY(calc(-50% - 3.25rem));
+  }
+  .is-turn {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  /* No room for the whole path beside the adverts: the last step up is enough. */
+  .land-place .stage-crumbs > :not(:last-child) {
+    display: none;
+  }
+}
+@media (max-width: 640px) and (max-height: 800px) {
+  .map-tools {
+    transform: translateY(calc(-50% - 3.75rem));
+  }
+  .is-turn {
+    display: none;
+  }
+}
+@media (max-height: 520px) {
+  .map-tools .is-zoom,
+  .map-says {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (max-width: 900px) {
+  .land-view {
+    --band: 2.9rem;
+  }
+  .land-place-head {
+    padding-bottom: 0.2rem;
+  }
+  .land-place-head > div {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .land-place h1 {
+    font-size: 1.625rem;
+  }
+  .map-tools {
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .land-place h1 {
+    animation: none;
+  }
+}

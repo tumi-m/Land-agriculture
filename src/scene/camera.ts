@@ -19,6 +19,11 @@ export interface CameraPreset {
 }
 
 const THREE_QUARTER = new THREE.Vector3(-0.18, 0.83, 1).normalize();
+/**
+ * The same view from higher up. A phone's stage is taller than it is wide, so
+ * a low angle would leave the country a thin strip in the middle of it.
+ */
+const THREE_QUARTER_TALL = new THREE.Vector3(-0.16, 1.3, 1).normalize();
 
 export const CAMERA_PRESETS: readonly CameraPreset[] = [
   { id: "three-quarter", label: "¾", direction: THREE_QUARTER },
@@ -31,7 +36,8 @@ export const CAMERA_PRESETS: readonly CameraPreset[] = [
 /** The resting angle for a fresh scene, and what Reset returns to. */
 export const DEFAULT_PRESET: CameraPresetId = "three-quarter";
 
-export function presetDirection(id: CameraPresetId): THREE.Vector3 {
+export function presetDirection(id: CameraPresetId, tall = false): THREE.Vector3 {
+  if (tall && id === "three-quarter") return THREE_QUARTER_TALL.clone();
   const preset = CAMERA_PRESETS.find((p) => p.id === id) ?? CAMERA_PRESETS[0];
   return preset.direction.clone();
 }
@@ -58,7 +64,9 @@ export function presetFor(
   let best: CameraPresetId | null = null;
   let bestAngle = Infinity;
   for (const preset of CAMERA_PRESETS) {
-    const dot = Math.min(1, Math.max(-1, unit.dot(preset.direction)));
+    const directions =
+      preset.id === "three-quarter" ? [preset.direction, THREE_QUARTER_TALL] : [preset.direction];
+    const dot = Math.min(1, Math.max(-1, ...directions.map((d) => unit.dot(d))));
     const angle = (Math.acos(dot) * 180) / Math.PI;
     if (angle < bestAngle) {
       bestAngle = angle;

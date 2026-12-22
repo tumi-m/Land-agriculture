@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import React from "react";
+import type { BufferGeometry, Material, Mesh } from "three";
 import { renderToStaticMarkup } from "react-dom/server";
 import { rankProvinces, valueOf, METRICS } from "../src/lib/land-metrics";
 import { PROVINCE_ORDER } from "../src/content/provinces";
@@ -46,12 +47,11 @@ const panel = (hasFeed: boolean, district: string | null = null) =>
       code="LP"
       district={district}
       onSelectDistrict={() => {}}
+      notices={FARM_NOTICES.filter((n) => n.province === "LP")}
       adverts={[]}
-      openIds={new Set()}
-      onToggle={() => {}}
-      onClose={() => {}}
-      onOpenOffices={() => {}}
       hasFeed={hasFeed}
+      onNotice={() => {}}
+      onOpenOffices={() => {}}
     />,
   );
 
@@ -279,6 +279,33 @@ test("portrait framing gives the country enough horizontal space", () => {
     [180, 214, 248, 282],
   );
 });
+test("a label moves only as far as it must to clear its neighbours", () => {
+  // Room for everyone: each stays beside the slab it names.
+  assert.deepEqual(spacedLabels([160, 260, 400], 150, 500), [160, 260, 400]);
+  // One crowded pair does not shift the label that already had space.
+  assert.deepEqual(spacedLabels([160, 170, 400], 150, 500), [160, 194, 400]);
+  // A label above the range starts at its top.
+  assert.deepEqual(spacedLabels([100, 300], 150, 500), [150, 300]);
+  // Running past the end pushes the column back up, last label on the edge.
+  assert.deepEqual(spacedLabels([480, 490, 495], 150, 500), [432, 466, 500]);
+  // Too little height for the usual gap: evenly shared, still inside.
+  assert.deepEqual(spacedLabels([0, 0, 0], 100, 140), [100, 120, 140]);
+  assert.deepEqual(spacedLabels([], 0, 100), []);
+  assert.deepEqual(spacedLabels([250], 150, 500), [250]);
+});
+test("labels in slab order never cross, collide or leave their range", () => {
+  for (const gap of [34, 52])
+    for (let spread = 0; spread <= 200; spread += 10)
+      for (let top = 100; top <= 520; top += 20) {
+        const desired = [0, 1, 2, 3].map((i) => top + i * spread);
+        const placed = spacedLabels(desired, 150, 500, gap);
+        placed.forEach((y, i) => {
+          const where = `${desired} by ${gap} gave ${placed}`;
+          assert.ok(y >= 150 - 1e-9 && y <= 500 + 1e-9, where);
+          if (i) assert.ok(y - placed[i - 1] >= gap - 1e-9, where);
+        });
+      }
+});
 test("layer notices match the selected district and never leak to another province", () => {
   const mopani = DISTRICTS_BY_PROVINCE.LP.find((d) =>
     d.name.includes("Mopani"),
@@ -297,11 +324,12 @@ test("district slice geometry preserves finite positions and a shared geographic
       piece.meshes.map((m) => m.userData.layer),
       LAND_LAYERS.map((l) => l.id),
     );
-    const geometries = new Set<any>(),
-      materials = new Set<any>();
-    piece.group.traverse((o: any) => {
-      if (o.geometry) geometries.add(o.geometry);
-      if (o.material) materials.add(o.material);
+    const geometries = new Set<BufferGeometry>(),
+      materials = new Set<Material>();
+    piece.group.traverse((o) => {
+      const { geometry, material } = o as Partial<Mesh>;
+      if (geometry) geometries.add(geometry);
+      for (const m of [material ?? []].flat()) materials.add(m);
     });
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
@@ -309,16 +337,26 @@ test("district slice geometry preserves finite positions and a shared geographic
 });
 test("exploded view exposes keyboard selectors, layer controls and truthful data scope", () => {
   // The store's SSR snapshot is its creation state, so this render proves the
-  // country-level controls and the honest caption. District depth (Peel,
-  // layer switches, notice list) is asserted through the store in
-  // tests/explorer.test.ts and driven for real in e2e/model.spec.ts.
+  // country-level controls. District depth and the caption that slab thickness
+  // is not soil depth are driven for real in e2e/model.spec.ts.
   const html = renderToStaticMarkup(
-    <ModelView onNotice={() => {}} onTerrain={() => {}} />,
+    <ModelView
+      onNotice={() => {}}
+      onTerrain={() => {}}
+      onSearch={() => {}}
+      onSources={() => {}}
+      onOffices={() => {}}
+      adverts={[]}
+      hasFeed={false}
+    />,
   );
-  assert.match(html, /Select province to explode/);
-  assert.match(html, /Regions &amp; layers/);
-  assert.match(html, /not measured soil strata/);
-  assert.match(html, /Government land/);
+  assert.match(html, /aria-label="Select province to explode"/);
+  assert.match(html, /aria-label="Pull the provinces apart"/);
+  assert.match(html, /aria-label="View options"[^>]*aria-expanded="false"[^>]*aria-controls="view-options"/);
+  assert.match(html, /What the colours show/);
+  assert.match(html, />All sources</);
+  for (const name of ["Land cover", "Soil", "Water &amp; climate", "Government land"])
+    assert.ok(html.includes(`<b>${name}</b>`), `${name} is not offered`);
   assert.match(html, /data-camera="three-quarter"/);
   assert.match(html, /aria-label="Top view"/);
   assert.doesNotMatch(html, /undefined|NaN/);

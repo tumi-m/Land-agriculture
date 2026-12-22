@@ -4,9 +4,7 @@ import type { Page } from "@playwright/test";
  * The in-page half of the M0.3 quality harness. It runs inside
  * `page.evaluate` and measures six things about the current explorer state:
  *
- *   1. floating `[data-overlay]` controls and their boxes (today there are
- *      no data-overlay attributes; the control classes below stand in for
- *      "floats over the stage" until M1.5 tags them properly)
+ *   1. floating `[data-overlay]` controls and their boxes
  *   2. overlapping visible text pairs among labels and chrome
  *   3. interactive elements whose touch target is under 44 px
  *   4. text whose computed colour fails WCAG AA against its background
@@ -65,18 +63,8 @@ export async function collectQuality(page: Page, state: string): Promise<Quality
         "[data-chrome]",
         ".anatomy-label",
         ".anatomy-slice-label",
-        ".anatomy-title",
-        ".anatomy-breadcrumb",
-        ".anatomy-tools",
-        ".anatomy-source",
-        ".anatomy-mobile-dock",
-        ".anatomy-console",
-        ".anatomy-dossier",
-        ".map-selection-chip",
-        ".map-legend",
-        ".scene-controls",
-        ".scene-instructions",
-        ".map-heading",
+        ".compare-name",
+        ".terrain-notice",
       ].join(",");
       const TARGET_SCOPE =
         "a[href], button, input, select, textarea, [role='button'], [role='slider'], [tabindex]:not([tabindex='-1'])";
@@ -117,17 +105,7 @@ export async function collectQuality(page: Page, state: string): Promise<Quality
       const problems: QualityProblem[] = [];
 
       // (1) floating controls ----------------------------------------------
-      // No data-overlay attributes exist yet; these classes are the elements
-      // CSS absolutely-positions over the stage. M1.5 tags them data-overlay.
-      const OVERLAY_SEL = [
-        ".anatomy-tools",
-        ".anatomy-mobile-dock",
-        ".anatomy-console.is-open",
-        ".anatomy-dossier",
-        ".map-selection-chip",
-        ".scene-controls",
-        ".map-legend",
-      ].join(",");
+      const OVERLAY_SEL = "[data-overlay]";
       const overlays: QualityOverlay[] = Array.from(
         document.querySelectorAll(OVERLAY_SEL),
       )
@@ -268,13 +246,7 @@ export async function collectQuality(page: Page, state: string): Promise<Quality
       }
 
       // (6) cards showing raw undefined/NaN ---------------------------------
-      const CARD_SEL = [
-        ".anatomy-dossier",
-        ".map-selection-chip",
-        ".province-detail",
-        ".farm-detail",
-        "[data-chrome]",
-      ].join(",");
+      const CARD_SEL = ".panel, [data-chrome]";
       const BAD_VALUE = /\b(undefined|NaN|\[object Object\])\b/;
       for (const el of Array.from(document.querySelectorAll(CARD_SEL)).filter(isVisible)) {
         const text = (el.textContent ?? "").replace(/\s+/g, " ").trim();

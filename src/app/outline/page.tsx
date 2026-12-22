@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import Outline from "@/components/Outline";
+import Outline, { ProvinceIndex } from "@/components/Outline";
+import SiteFooter from "@/components/SiteFooter";
+import SiteHeader from "@/components/SiteHeader";
 import { CONTENT_REVIEWED, SOURCE_NOTE } from "@/content/meta";
+import { shortDate } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Outline | Asbonge Land Locator",
@@ -11,34 +13,29 @@ export const metadata: Metadata = {
 
 export default function OutlinePage() {
   return (
-    <div className="relative z-[1] terrain-experience">
-      <header className="app-header">
-        <Link className="brand" href="/" aria-label="Asbonge Land Locator home">
-          <span className="brand-mark" aria-hidden="true">
-            A<span>↗</span>
-          </span>
-          <span>
-            asbonge<span className="brand-sub">LAND & OPPORTUNITY</span>
-          </span>
-        </Link>
-        <nav aria-label="Main navigation" className="main-nav">
-          <Link href="/">Explore land</Link>
-          <Link href="/guide">Guide</Link>
-          <a href="/outline" className="nav-current" aria-current="page">
-            Outline
-          </a>
-        </nav>
-      </header>
-      <main className="mx-auto max-w-[96rem] px-4 pb-20 pt-10 lg:px-6">
-        <h1 className="font-display text-opener leading-none text-ink">The land, as text</h1>
-        <Outline />
-      </main>
-      <footer className="border-t border-ink">
-        <div className="mx-auto max-w-[96rem] px-4 py-7 lg:px-6">
-          <p className="max-w-reading text-sm leading-relaxed text-muted">{SOURCE_NOTE}</p>
-          <p className="eyebrow mt-4">Reviewed {CONTENT_REVIEWED} · nothing here is an offer</p>
+    <div className="page">
+      <SiteHeader current="outline" />
+      <main id="main">
+        <div className="page-head">
+          <div>
+            <h1>The land, as text</h1>
+            <p>
+              Every province and district, what each one measures, and the
+              state farm lease notices we have read there. These are the same
+              facts as the 3D model, as tables you can read with a keyboard or
+              a screen reader.
+            </p>
+          </div>
+          <ProvinceIndex />
         </div>
-      </footer>
+        <div className="page-sheet">
+          <Outline />
+        </div>
+      </main>
+      <SiteFooter>
+        <p>{SOURCE_NOTE}</p>
+        <p>Reviewed {shortDate(CONTENT_REVIEWED)}. Nothing here is an offer.</p>
+      </SiteFooter>
     </div>
   );
 }

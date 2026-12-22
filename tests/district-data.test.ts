@@ -9,9 +9,12 @@ import {
   rampGradient,
   comparedWith,
   districtStats,
+  everyValue,
   landCover,
+  layerFact,
   phBand,
   rankBy,
+  readElevation,
   readPh,
   readRain,
   spread,
@@ -123,4 +126,35 @@ test("along clamps a value onto its scale", () => {
   assert.equal(along(7, 4, 9), 0.6);
   assert.equal(along(2, 4, 9), 0);
   assert.equal(along(12, 4, 9), 1);
+});
+
+test("everyValue gives each district's own figure and leaves out the missing", () => {
+  const rain = everyValue(readRain);
+  assert.equal(rain.length, 52);
+  assert.deepEqual(rain, IDS.map((id) => STATS.districts[id as keyof typeof STATS.districts].rain.mean));
+  assert.deepEqual([Math.min(...rain), Math.max(...rain)], spread(readRain));
+  // A district without the measure is absent, never a zero on the scale.
+  assert.deepEqual(everyValue(() => null), []);
+  const high = everyValue((d) => {
+    const m = readElevation(d);
+    return m !== null && m > 1000 ? m : null;
+  });
+  assert.ok(high.length > 0 && high.length < 52);
+  assert.ok(high.every((m) => m > 1000));
+});
+
+test("a layer's few words are the same figures its card carries", () => {
+  assert.equal(layerFact("alfred-nzo-district", "soil"), "pH 6.0, moderately acidic");
+  assert.equal(layerFact("alfred-nzo-district", "climate"), "782 mm of rain a year");
+  assert.match(layerFact("alfred-nzo-district", "land") ?? "", /^87% grassland, \d+% [a-z /]+$/);
+  for (const id of IDS) {
+    const land = layerFact(id, "land");
+    const cover = landCover(id).filter((c) => c.code !== "other");
+    assert.ok(land?.startsWith(`${Math.round(cover[0].share * 100)}% `), `${id}: ${land}`);
+    assert.doesNotMatch(land ?? "", /other classes/, "the leftovers are not a land cover");
+    for (const layer of ["land", "soil", "climate"] as const)
+      assert.doesNotMatch(layerFact(id, layer) ?? "", /NaN|undefined|null/);
+  }
+  for (const layer of ["land", "soil", "climate"] as const)
+    assert.equal(layerFact("not-a-district", layer), null);
 });

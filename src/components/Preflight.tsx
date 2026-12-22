@@ -8,6 +8,15 @@ const STORE = 'all-preflight';
 
 export type Applicant = 'individual' | 'entity';
 
+function saved(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(STORE) ?? '[]') as string[]);
+  } catch {
+    /* private mode: the checklist still works, it just will not persist */
+    return new Set();
+  }
+}
+
 /**
  * Form ALA pre-flight check.
  *
@@ -15,25 +24,17 @@ export type Applicant = 'individual' | 'entity';
  * weak plans, so this is a working checklist rather than a list to read: it
  * remembers what you have ticked and says what is still outstanding.
  */
-export default function Preflight({
-  applicant: fixedApplicant,
-  compact = false,
-}: {
-  applicant?: Applicant;
-  compact?: boolean;
-}) {
+export default function Preflight({ applicant: fixedApplicant }: { applicant?: Applicant }) {
   const [applicant, setApplicant] = useState<Applicant>(fixedApplicant ?? 'individual');
   const [have, setHave] = useState<Set<string>>(new Set());
-  const [loaded, setLoaded] = useState(false);
 
+  // The guide shows this list twice, in your route and under Applying. A tick
+  // in one is a tick in the other.
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORE);
-      if (saved) setHave(new Set(JSON.parse(saved) as string[]));
-    } catch {
-      /* private mode — the checklist still works, it just will not persist */
-    }
-    setLoaded(true);
+    setHave(saved());
+    const onTick = (event: Event) => setHave((event as CustomEvent<Set<string>>).detail);
+    window.addEventListener(STORE, onTick);
+    return () => window.removeEventListener(STORE, onTick);
   }, []);
 
   useEffect(() => {
@@ -49,98 +50,58 @@ export default function Preflight({
   const ready = done === items.length;
 
   const toggle = (label: string) => {
-    setHave((prev) => {
-      const next = new Set(prev);
-      if (next.has(label)) next.delete(label);
-      else next.add(label);
-      try {
-        localStorage.setItem(STORE, JSON.stringify([...next]));
-      } catch {
-        /* ignore */
-      }
-      return next;
-    });
+    const next = new Set(have);
+    if (!next.delete(label)) next.add(label);
+    try {
+      localStorage.setItem(STORE, JSON.stringify([...next]));
+    } catch {
+      /* ignore */
+    }
+    window.dispatchEvent(new CustomEvent(STORE, { detail: next }));
   };
 
   return (
-    <div className={cx(!compact && 'border border-rule bg-surface p-5')}>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow">Form ALA pre-flight</p>
-          {!compact && (
-            <p className="mt-1 font-display text-xl leading-tight text-ink">
-              Do you have the annexures?
-            </p>
-          )}
+    <div className="preflight">
+      {!fixedApplicant && (
+        <div className="segmented" role="group" aria-label="Who is applying">
+          {(['individual', 'entity'] as Applicant[]).map((a) => (
+            <button
+              key={a}
+              type="button"
+              onClick={() => setApplicant(a)}
+              aria-pressed={applicant === a}
+            >
+              {a === 'individual' ? 'In my own name' : 'Company, trust or co\u2011op'}
+            </button>
+          ))}
         </div>
+      )}
 
-        {!fixedApplicant && (
-          <div className="flex gap-1.5">
-            {(['individual', 'entity'] as Applicant[]).map((a) => (
-              <button
-                key={a}
-                type="button"
-                onClick={() => setApplicant(a)}
-                aria-pressed={applicant === a}
-                className={cx(
-                  'border px-2.5 py-1 text-sm transition-colors',
-                  applicant === a
-                    ? 'border-clay bg-clay text-paper'
-                    : 'border-rule bg-raised text-muted hover:text-ink',
-                )}
-              >
-                {a === 'individual' ? 'Own name' : 'Company / trust / co-op'}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="mt-4 flex items-center gap-3">
-        <div className="h-1.5 flex-1 bg-rule" role="presentation">
-          <div
-            className={cx('h-full transition-[width] duration-300 ease-out', ready ? 'bg-good' : 'bg-clay')}
-            style={{ width: `${(done / items.length) * 100}%` }}
-          />
-        </div>
-        <p className="num shrink-0 text-2xs text-muted" aria-live="polite">
-          {loaded ? `${done} / ${items.length}` : `— / ${items.length}`}
-        </p>
-      </div>
-
-      <ul className="mt-4 space-y-1">
-        {items.map((item) => {
-          const checked = have.has(item.label);
-          return (
-            <li key={item.label}>
-              <label
-                className={cx(
-                  'flex cursor-pointer items-start gap-3 border px-3 py-2 transition-colors',
-                  checked ? 'border-good/40 bg-good/5' : 'border-rule bg-raised hover:border-ink/25',
-                )}
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => toggle(item.label)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[rgb(var(--good))]"
-                />
-                <span className="min-w-0">
-                  <span className={cx('block text-sm leading-snug', checked ? 'text-muted line-through decoration-1' : 'text-ink')}>
-                    {item.label}
-                  </span>
-                  {item.note && <span className="block text-xs text-muted">{item.note}</span>}
-                </span>
-              </label>
-            </li>
-          );
-        })}
+      <ul className="rows">
+        {items.map((item) => (
+          <li key={item.label}>
+            <label className="preflight-item">
+              <input
+                type="checkbox"
+                checked={have.has(item.label)}
+                onChange={() => toggle(item.label)}
+              />
+              <span>
+                {item.label}
+                {item.note && <small>{item.note}</small>}
+              </span>
+            </label>
+          </li>
+        ))}
       </ul>
 
-      <p className={cx('mt-4 text-sm leading-relaxed', ready ? 'text-good' : 'text-muted')}>
+      <p aria-live="polite" className={cx(ready && 'text-good')}>
+        <b>
+          {done} of {items.length} ready.
+        </b>{' '}
         {ready
-          ? 'Every annexure ticked. Seal the set in an envelope endorsed with the farm name and deposit it in the tender box at the office handling that district.'
-          : `${items.length - done} still outstanding. Applications are returned on missing annexures more often than on weak business plans — get these together before the advert closes.`}
+          ? 'Seal the set in an envelope endorsed with the farm name and deposit it in the tender box at the office handling that district.'
+          : 'Applications are returned on missing annexures more often than on weak business plans. Get these together before the advert closes.'}
       </p>
     </div>
   );

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import BlockView from "./blocks/BlockView";
+import { Reviewed } from "./guide/parts";
 import { PROVINCES, PROVINCE_ORDER } from "@/content/provinces";
-import { cx } from "@/lib/format";
 import {
   EMPTY_ANSWERS,
   QUESTION_COUNT,
@@ -30,7 +30,7 @@ const SCALES: { id: Scale; label: string; hint: string }[] = [
   {
     id: "medium",
     label: "A commercial operation",
-    hint: "Roughly R1m – R10m a year",
+    hint: "Roughly R1m to R10m a year",
   },
   { id: "large", label: "A large agribusiness", hint: "Above R10m a year" },
 ];
@@ -64,6 +64,8 @@ const ENTERPRISES = [
   "Piggery",
 ];
 
+const SOURCE = "State land policy and departmental directories";
+
 export default function Pathfinder({
   onProvinceChange,
   selectedProvince,
@@ -89,23 +91,10 @@ export default function Pathfinder({
     setAnswers((prev) => ({ ...prev, [key]: value }));
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-10">
-      <div>
-        <div className="flex items-baseline justify-between gap-4">
-          <p className="eyebrow">Four questions</p>
-          <p className="num text-2xs text-muted">
-            {progress} / {QUESTION_COUNT}
-          </p>
-        </div>
-        <div className="mt-2 h-0.5 w-full bg-rule">
-          <div
-            className="h-full bg-clay transition-[width] duration-500 ease-out"
-            style={{ width: `${(progress / QUESTION_COUNT) * 100}%` }}
-          />
-        </div>
-
+    <div className="route">
+      <div className="route-questions">
         <Question label="Where do you want to farm?">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="chips">
             {PROVINCE_ORDER.map((code) => (
               <Choice
                 key={code}
@@ -122,51 +111,23 @@ export default function Pathfinder({
         </Question>
 
         <Question label="How do you farm, or plan to?">
-          <div className="space-y-1.5">
-            {SCALES.map((s) => (
-              <Row
-                key={s.id}
-                on={answers.scale === s.id}
-                onClick={() => set("scale", s.id)}
-              >
-                <span className="text-ink">{s.label}</span>
-                <span className="text-xs text-muted">{s.hint}</span>
-              </Row>
-            ))}
-          </div>
+          <Options items={SCALES} chosen={answers.scale} onChoose={(id) => set("scale", id)} />
         </Question>
 
         <Question label="How would you apply?">
-          <div className="space-y-1.5">
-            {ENTITIES.map((e) => (
-              <Row
-                key={e.id}
-                on={answers.entity === e.id}
-                onClick={() => set("entity", e.id)}
-              >
-                <span className="text-ink">{e.label}</span>
-                <span className="text-xs text-muted">{e.hint}</span>
-              </Row>
-            ))}
-          </div>
+          <Options items={ENTITIES} chosen={answers.entity} onChoose={(id) => set("entity", id)} />
         </Question>
 
         <Question label="Does any of this apply to you?">
-          <div className="space-y-1.5">
-            {EMPLOYMENT.map((e) => (
-              <Row
-                key={e.id}
-                on={answers.employment === e.id}
-                onClick={() => set("employment", e.id)}
-              >
-                <span className="text-ink">{e.label}</span>
-              </Row>
-            ))}
-          </div>
+          <Options
+            items={EMPLOYMENT}
+            chosen={answers.employment}
+            onChoose={(id) => set("employment", id)}
+          />
         </Question>
 
-        <Question label="What would you produce? (optional)">
-          <div className="flex flex-wrap gap-1.5">
+        <Question label="What would you produce?" optional>
+          <div className="chips">
             {ENTERPRISES.map((e) => (
               <Choice
                 key={e}
@@ -186,38 +147,41 @@ export default function Pathfinder({
           </div>
         </Question>
 
-        {progress > 0 && (
-          <button
-            type="button"
-            className="btn mt-5"
-            onClick={() => setAnswers(EMPTY_ANSWERS)}
-          >
-            Start again
-          </button>
-        )}
+        {/* On a phone the answer is below the questions, so this follows. */}
+        <p className="route-progress">
+          <span aria-live="polite">
+            {progress} of {QUESTION_COUNT} answered
+          </span>
+          {progress > 0 && (
+            <>
+              <button type="button" className="btn" onClick={() => setAnswers(EMPTY_ANSWERS)}>
+                Start again
+              </button>
+              <a className="btn-solid" href="#my-route">
+                See my route
+              </a>
+            </>
+          )}
+        </p>
       </div>
 
-      <div
-        aria-live="polite"
-        className="min-w-0 lg:sticky lg:top-20 lg:self-start"
-      >
+      <div id="my-route" className="route-answer" aria-live="polite">
         {blocks.length === 0 ? (
-          <div className="flex h-full min-h-[16rem] flex-col justify-center border border-dashed border-rule p-8">
-            <p className="font-display text-opener leading-tight text-ink">
-              Answer on the left and your route assembles here.
-            </p>
-            <p className="lede mt-3">
+          <section>
+            <h3 className="route-title">Your route appears here</h3>
+            <p>
               Which category you fall into, what lease and rent that carries,
               whether you can ever own the land, what finance you qualify for,
               which office takes your form, and what to attach to it.
             </p>
-          </div>
+          </section>
         ) : (
-          <div className="space-y-3">
+          <>
             {blocks.map((block, i) => (
               <BlockView key={block.id} block={block} index={i} />
             ))}
-          </div>
+            <Reviewed source={SOURCE} />
+          </>
         )}
       </div>
     </div>
@@ -226,15 +190,18 @@ export default function Pathfinder({
 
 function Question({
   label,
+  optional,
   children,
 }: {
   label: string;
-  children: React.ReactNode;
+  optional?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <fieldset className="mt-6">
-      <legend className="mb-2 font-display text-lg leading-tight text-ink">
+    <fieldset>
+      <legend>
         {label}
+        {optional && <small> You may skip this.</small>}
       </legend>
       {children}
     </fieldset>
@@ -248,47 +215,38 @@ function Choice({
 }: {
   on: boolean;
   onClick: () => void;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={cx(
-        "border px-2.5 py-1 text-sm transition-colors duration-150",
-        on
-          ? "border-clay bg-clay text-paper"
-          : "border-rule bg-raised text-muted hover:border-ink/30 hover:text-ink",
-      )}
-    >
+    <button type="button" className="chip" onClick={onClick} aria-pressed={on}>
       {children}
     </button>
   );
 }
 
-function Row({
-  on,
-  onClick,
-  children,
+/** One answer of a few, each with room for a line that explains it. */
+function Options<Id extends string>({
+  items,
+  chosen,
+  onChoose,
 }: {
-  on: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
+  items: { id: Id; label: string; hint?: string }[];
+  chosen: Id | null;
+  onChoose: (id: Id) => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={on}
-      className={cx(
-        "flex w-full flex-col items-start gap-0.5 border px-3 py-2 text-left text-sm transition-colors duration-150",
-        on
-          ? "border-clay bg-clay-soft/60"
-          : "border-rule bg-raised hover:border-ink/30",
-      )}
-    >
-      {children}
-    </button>
+    <div className="route-options">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => onChoose(item.id)}
+          aria-pressed={chosen === item.id}
+        >
+          <b>{item.label}</b>
+          {item.hint && <small>{item.hint}</small>}
+        </button>
+      ))}
+    </div>
   );
 }

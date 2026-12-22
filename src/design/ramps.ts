@@ -33,15 +33,15 @@ export const LAND_RAMP_DARK = [
  * imagery in both themes, so they stay fixed rather than following tokens.
  */
 export const ATLAS = {
-  provinceFill: "#5bdbad",
-  provinceBorders: "#f4f8df",
-  provinceFocus: "#b8f6d9",
-  districtFill: "#d6f7ac",
-  districtBorders: "#e1ffde",
-  districtFocus: "#f9ec9f",
+  provinceFill: "#ffffff",
+  provinceBorders: "#ffffff",
+  provinceFocus: "#ffffff",
+  districtFill: "#ffffff",
+  districtBorders: "#ffffff",
+  districtFocus: "#ffffff",
   rivers: "#73cce1",
-  noticeParcelFill: "#d5ef86",
-  noticeParcelLine: "#e9ff8c",
+  noticeParcelFill: "#a6155f",
+  noticeParcelLine: "#a6155f",
   background: "#162c32",
   sky: "#b4d8ed",
   horizon: "#e7ede2",
@@ -115,11 +115,18 @@ export const RASTER_RAMPS: { rain: Ramp; soilPh: Ramp; soilClay: Ramp } = {
 
 /** The four exploded-model slices, keyed by layer id. Flat colours with honest captions. */
 export const LAYERS = {
-  land: "#80bfa3",
-  soil: "#cfaa7c",
-  climate: "#66c6dc",
-  opportunity: "#cfe78b",
+  land: "#5f8a4c",
+  soil: "#a2583a",
+  climate: "#3f86ad",
+  opportunity: "#a6155f",
 } as const;
+
+/**
+ * What each layer's slab is made of on the relief model. They are the layer
+ * colours, except government land: an advert is a pin on that slab, and a
+ * slab in the pins' own magenta would say the whole district is state land.
+ */
+export const SLABS = { ...LAYERS, opportunity: "#cdbb9d" } as const;
 
 /**
  * The relief model's set: the colours of its light, its cut edges and its
@@ -130,12 +137,14 @@ export const SCENE = {
   /** The land's flat colour until its surface has loaded. */
   modelBase: "#b9a87a",
   /** The cut edge of a province. */
-  earth: "#8c6243",
+  earth: "#e0b888",
   /** Provincial and district borders, drawn on the land. */
   border: "#2c2018",
   footprint: "#f4efe2",
   /** Quiet land, before the stage sets its own (see STAGE). */
   veil: "#cfd6d2",
+  /** The ruled floor and hairlines of the film (studio/). */
+  gridPrimary: "#24404a",
 } as const;
 
 export interface StageLight {
@@ -152,22 +161,22 @@ export interface StageLight {
 export const STAGE: Record<"light" | "dark", StageLight> = {
   light: {
     sky: "#e6eef4",
-    ground: "#c9b79c",
-    ambient: 1.5,
+    ground: "#d8c3a4",
+    ambient: 1.75,
     sun: "#fff1d8",
-    sunlight: 3.1,
-    veil: "#d5dcd8",
-    shadow: "#12313a",
+    sunlight: 2.9,
+    veil: "#bdd3d5",
+    shadow: "#0b2f3a",
     shadowOpacity: 0.26,
   },
   dark: {
     sky: "#a9c6d6",
-    ground: "#3a3f3d",
-    ambient: 0.8,
+    ground: "#5a554c",
+    ambient: 1,
     sun: "#ffe9c4",
-    sunlight: 2.7,
-    veil: "#3b4a4e",
-    shadow: "#000000",
+    sunlight: 2.6,
+    veil: "#3a5660",
+    shadow: "#031014",
     shadowOpacity: 0.5,
   },
 };
@@ -178,9 +187,9 @@ export const STAGE: Record<"light" | "dark", StageLight> = {
  * renderer nor a video frame reads CSS variables.
  */
 export const CARD = {
-  stageTop: "#25434a",
-  stageBottom: "#0b1f27",
-  ink: "#eef7ef",
-  muted: "#a9c4ba",
-  accent: "#d5e69e",
+  stageTop: "#1d5566",
+  stageBottom: "#0b303c",
+  ink: "#ecf4f4",
+  muted: "#a9d6e0",
+  accent: "#f6e6bf",
 } as const;

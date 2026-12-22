@@ -5,6 +5,7 @@ import {
   along,
   comparedWith,
   districtStats,
+  everyValue,
   landCover,
   phBand,
   rampGradient,
@@ -158,12 +159,14 @@ function SoilCard({ district }: { district: string }) {
                 }
               />
             </div>
+            <Strip values={everyValue(readPh)} own={ph} scale={PH_SCALE} />
             <Ticks
               values={[4, 5, 6, 7, 8, 9]}
               scale={PH_SCALE}
               labels={["4 acidic", "", "", "7", "", "alkaline 9"]}
             />
           </div>
+          <StripNote />
           {alkaline && <p className="dcard-compare">{alkaline}.</p>}
           <Source of={stats.soilPh} />
         </>
@@ -261,14 +264,16 @@ function ClimateCard({ district }: { district: string }) {
             }
           />
         </div>
+        <Strip values={everyValue(readRain)} own={rain.mean} scale={scale} />
         <Ticks
           values={[0, top / 2, top]}
           scale={scale}
           labels={["0", group(top / 2), `${group(top)} mm`]}
         />
       </div>
+      <StripNote />
       <p className="dcard-caption">
-        The middle 80% of the district’s land averages between{" "}
+        The box holds the middle 80% of the district’s land: it averages between{" "}
         <b>{group(rain.p10)}</b> and <b>{group(rain.p90)}</b> mm a year.
       </p>
       {wetter && <p className="dcard-compare">{wetter}.</p>}
@@ -314,6 +319,30 @@ function Figure({
       {note && <span className="dcard-note">{note}</span>}
     </div>
   );
+}
+
+/** Every district on the same scale, a line each, with this one standing tall. */
+function Strip({
+  values,
+  own,
+  scale,
+}: {
+  values: number[];
+  own: number;
+  scale: [number, number];
+}) {
+  return (
+    <div className="dcard-strip" aria-hidden>
+      {values.map((v, i) => (
+        <i key={i} style={{ "--at": along(v, ...scale) } as CSSProperties} />
+      ))}
+      <b style={{ "--at": along(own, ...scale) } as CSSProperties} />
+    </div>
+  );
+}
+
+function StripNote() {
+  return <p className="dcard-caption">Each short line is one of the 52 districts.</p>;
 }
 
 function Ticks({

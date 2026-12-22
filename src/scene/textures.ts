@@ -112,11 +112,30 @@ export function loadSkin(): Promise<THREE.Texture | null> {
     .loadAsync("/data/layers/skin.webp")
     .then((texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 4;
+      texture.anisotropy = 8;
       return texture;
     })
     .catch(() => null);
   return skin;
+}
+
+/** The rectangle the chart under the model covers (public/data/layers/ground.json). */
+export const GROUND_GRID: RasterGrid = { west: 0, east: 50, south: -47, north: -12 };
+
+/**
+ * The chart the model stands on: the sea floor tinted by depth and the
+ * neighbouring countries in quiet relief (scripts/data/bake-ground.mjs).
+ * Resolves null when it does not load, and the page's plain sea shows.
+ */
+export function loadGround(theme: "light" | "dark"): Promise<THREE.Texture | null> {
+  return new THREE.TextureLoader()
+    .loadAsync(`/data/layers/ground-${theme}.webp`)
+    .then((texture) => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = 8;
+      return texture;
+    })
+    .catch(() => null);
 }
 
 const cache = new Map<string, Promise<THREE.Texture | null>>();

@@ -1,0 +1,851 @@
+/*
+ * The guide: a title on the water, the list of sections beside it, and one
+ * sheet of paper attached to the right edge that holds everything to read.
+ * Each matter sits beside its own heading and source, as a margin note would.
+ */
+.guide {
+  --sheet: clamp(1.25rem, 3.4vw, 3.5rem);
+  background: rgb(var(--sea));
+  color: rgb(var(--ink));
+}
+
+/* --- The opening ------------------------------------------------------------ */
+.guide-opening {
+  padding: 1.25rem var(--gutter) 2rem;
+}
+.guide-opening h1 {
+  font-family: var(--letter);
+  font-size: var(--t-h1);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.guide-opening p {
+  max-width: 62ch;
+  margin-top: 0.85rem;
+  font-size: var(--t-lead);
+  line-height: 1.45;
+}
+
+/* --- The section list -------------------------------------------------------- */
+.guide-body {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+}
+.guide-body > aside {
+  position: sticky;
+  top: var(--header);
+  align-self: start;
+  padding: 1.25rem 1.5rem 1.5rem calc(var(--gutter) - 0.9rem);
+}
+.guide-body > aside > p {
+  margin-top: 1.25rem;
+  padding-left: 0.9rem;
+  font-size: var(--t-note);
+  line-height: 1.45;
+}
+.guide-sections {
+  display: grid;
+  gap: 2px;
+}
+.guide-sections a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border-radius: var(--r-control);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 160ms;
+}
+.guide-sections a:hover {
+  background: rgb(var(--sea-low));
+}
+.guide-sections a[aria-current] {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+
+/* --- The sheet ---------------------------------------------------------------- */
+.guide-sheet {
+  min-width: 0;
+  padding: 0 var(--sheet) 5rem;
+  border-radius: var(--r-plate) 0 0 var(--r-plate);
+  background: rgb(var(--paper));
+  line-height: 1.5;
+}
+.guide-section {
+  max-width: 76rem;
+  padding-top: 2.5rem;
+  scroll-margin-top: -4rem;
+}
+.guide-section + .guide-section {
+  margin-top: 3.5rem;
+}
+.guide-section > h2 {
+  max-width: 34ch;
+  font-family: var(--letter);
+  font-size: var(--t-h2);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+/* Your route runs to the sheet's edge, where its answer is docked. */
+#route {
+  max-width: none;
+}
+.guide-lead {
+  max-width: 62ch;
+  margin-top: 0.9rem;
+  font-size: var(--t-lead);
+  line-height: 1.5;
+}
+.guide h4 {
+  font-size: var(--t-lead);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.guide-quiet,
+.guide-sheet small {
+  color: rgb(var(--muted));
+}
+.guide-quiet {
+  font-size: var(--t-small);
+}
+
+/* A matter: heading and source in the margin, the reading beside it. */
+.guide-part {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 0.75rem 3rem;
+  margin-top: 3.25rem;
+}
+.guide-part h3 {
+  font-family: var(--letter);
+  font-size: var(--t-h3);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.guide-part .source-note {
+  margin-top: 0.4rem;
+}
+.guide-part.is-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+.guide-part-body {
+  min-width: 0;
+}
+.guide-part-body > * + *,
+.route-answer section > * + * {
+  margin-top: 0.8rem;
+}
+.guide-part-body p {
+  max-width: 66ch;
+}
+.guide-part-body > .rows > li:first-child,
+.guide-facts > div:first-child {
+  padding-top: 0;
+}
+/* The first line of the reading sits on the heading's own line. */
+.guide-part:not(.is-wide) > .guide-part-body {
+  padding-top: 0.1rem;
+}
+
+.guide-facts > div {
+  padding: 0.8rem 0;
+}
+.guide-facts > div + div {
+  border-top: 1px solid rgb(var(--rule));
+}
+.guide-facts dt {
+  font-size: var(--t-lead);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.guide-facts dd {
+  max-width: 66ch;
+  margin-top: 0.15rem;
+}
+.guide-facts dd small {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: var(--t-small);
+}
+
+.guide-bullets {
+  display: grid;
+  gap: 0.45rem;
+  max-width: 66ch;
+  padding-left: 1.15rem;
+  list-style: disc;
+}
+.guide-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 1.5rem 2.5rem;
+}
+.guide-pair .guide-bullets,
+.guide-pair .figure + p {
+  margin-top: 0.6rem;
+}
+
+/* Label and value on one line. */
+.guide-lines > div {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 0.35rem 0;
+}
+.guide-lines > .has-control {
+  align-items: center;
+  padding: 0.2rem 0;
+}
+.guide-lines dt {
+  font-weight: 700;
+}
+.guide-lines.is-ends > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.guide-lines.is-ends dt {
+  font-weight: 400;
+}
+.guide-lines.is-ends dd {
+  font-weight: 700;
+}
+.guide-tap {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
+/* --- Your route: the questions, and the answer docked beside them ------------- */
+.route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+  gap: 3rem;
+  margin-right: calc(-1 * var(--sheet));
+}
+/* A long answer scrolls past the questions, which wait at their last line. */
+.route-questions {
+  position: sticky;
+  bottom: 0;
+  align-self: end;
+  max-width: 56rem;
+  padding: 1.4rem 0 2rem;
+}
+.route fieldset + fieldset {
+  margin-top: 1.75rem;
+}
+.route legend {
+  margin-bottom: 0.6rem;
+  font-size: var(--t-lead);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.route legend small {
+  font-size: var(--t-small);
+  font-weight: 400;
+}
+.route-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.route-options button {
+  display: grid;
+  align-content: center;
+  min-height: 60px;
+  padding: 0.55rem 1rem;
+  border-radius: var(--r-control);
+  background: rgb(var(--raised));
+  font-size: var(--t-small);
+  line-height: 1.3;
+  text-align: left;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.route-options button:hover {
+  background: rgb(var(--rule));
+}
+.route-options button[aria-pressed="true"] {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+.route-options b {
+  font-weight: 600;
+}
+.route-options small {
+  font-size: var(--t-note);
+}
+.route-options [aria-pressed="true"] small {
+  color: inherit;
+}
+.route-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+  min-height: 44px;
+  font-weight: 700;
+}
+.route-progress .btn-solid {
+  display: none;
+}
+/* Lifted past the heading beside it, to the top edge of the sheet. */
+.route-answer {
+  min-height: calc(100% + 2.5rem + var(--t-h2) * 1.08);
+  margin-top: calc(-2.5rem - var(--t-h2) * 1.08);
+  --top: 2.6rem;
+  --left: 1.75rem;
+  padding: var(--top) var(--sheet) 2rem var(--left);
+  border-radius: 0 0 0 var(--r-plate);
+  background: rgb(var(--raised));
+  font-size: var(--t-small);
+  scroll-margin-top: -4rem;
+}
+.route-answer > section:not(.care) + section:not(.care) {
+  margin-top: 1.4rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid rgb(var(--rule));
+}
+/* What stops an application comes first, across the whole column. */
+.route-answer > .care {
+  margin: calc(-1 * var(--top)) calc(-1 * var(--sheet)) 1.6rem calc(-1 * var(--left));
+  padding: var(--top) var(--sheet) 1.4rem var(--left);
+  border-radius: 0;
+}
+.route-answer > .source-note {
+  margin-top: 1.4rem;
+}
+.route-answer h3 {
+  font-size: var(--t-lead);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.route-answer h3.route-title {
+  font-family: var(--letter);
+  font-size: 1.75rem;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+.route-answer .btn {
+  background: rgb(var(--paper));
+}
+
+/* --- The papers to attach ------------------------------------------------------ */
+.preflight > * + * {
+  margin-top: 0.8rem;
+}
+.preflight .segmented {
+  max-width: 30rem;
+}
+.preflight-item {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 48px;
+  padding: 0.5rem 0;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.preflight-item input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  accent-color: rgb(var(--ink));
+}
+.preflight-item small {
+  display: block;
+  font-size: var(--t-note);
+}
+
+/* --- The farm's code ------------------------------------------------------------ */
+.guide-part .field {
+  max-width: 34rem;
+}
+.guide-part .field input::placeholder {
+  color: rgb(var(--faint));
+}
+.sg-cells {
+  display: grid;
+  grid-template-columns: repeat(21, minmax(0, 1fr));
+  gap: 2px;
+  max-width: 34rem;
+}
+.sg-cells span {
+  display: grid;
+  place-items: center;
+  height: 1.9rem;
+  background: rgb(var(--raised));
+  font-size: var(--t-note);
+  font-weight: 700;
+}
+.sg-cells .is-filled {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+
+/* --- The wait, drawn to scale ----------------------------------------------------- */
+.timeline {
+  margin-top: 1.75rem;
+}
+.timeline-bar {
+  display: grid;
+  gap: 2px;
+}
+.timeline-bar > span {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  height: 60px;
+  padding-left: 0.9rem;
+  overflow: hidden;
+  background: rgb(var(--sea));
+  white-space: nowrap;
+  transition:
+    background-color 200ms,
+    color 200ms;
+}
+/* Closing day is one day wide: a mark, too narrow for its number. */
+.timeline-bar > span:first-child {
+  padding: 0;
+  background: rgb(var(--sea-ink));
+}
+.timeline-bar > span.is-open {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+.timeline-bar b {
+  font-family: var(--letter);
+  font-size: var(--t-h3);
+}
+.timeline-bar i {
+  font-style: normal;
+}
+.timeline-ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.4rem 0 1rem;
+  font-size: var(--t-note);
+  color: rgb(var(--muted));
+}
+.timeline-stage {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto 1.25rem;
+  align-items: center;
+  gap: 0 0.75rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.55rem 0;
+  text-align: left;
+  line-height: 1.3;
+}
+.timeline-stage:hover b {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.timeline-stage b {
+  display: block;
+}
+.timeline-stage small {
+  font-size: var(--t-small);
+}
+.timeline-n {
+  font-family: var(--letter);
+  font-size: var(--t-h3);
+  font-weight: 700;
+}
+.timeline-time {
+  font-weight: 700;
+}
+.timeline-turn {
+  transition: rotate 200ms var(--ease);
+}
+[aria-expanded="true"] > .timeline-turn {
+  rotate: 180deg;
+}
+.timeline-detail {
+  max-width: 66ch;
+  padding: 0 0 1rem 2.5rem;
+}
+.timeline > .source-note {
+  margin-top: 0.75rem;
+}
+
+/* --- Tables, which become stacked rows on a small screen ---------------------------- */
+.guide-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  line-height: 1.4;
+}
+.guide-table caption {
+  padding-bottom: 0.75rem;
+  text-align: left;
+}
+.guide-table :is(th, td) {
+  padding: 0.9rem 1.5rem 0.9rem 0;
+  vertical-align: top;
+}
+.guide-table :is(th, td):last-child {
+  padding-right: 0;
+}
+.guide-table thead th {
+  padding-block: 0.4rem;
+  vertical-align: bottom;
+  font-size: var(--t-small);
+  font-weight: 700;
+}
+.guide-table tbody tr {
+  border-top: 1px solid rgb(var(--rule));
+}
+.guide-table tbody th {
+  font-weight: 700;
+}
+.guide-table tbody th small {
+  display: block;
+  font-size: var(--t-small);
+  font-weight: 400;
+}
+.guide-table .is-number {
+  text-align: right;
+}
+.guide-ranking tbody :is(th, td) {
+  padding-block: 0.15rem;
+  vertical-align: middle;
+}
+.guide-ranking td:nth-child(2) {
+  width: 46%;
+}
+.ranking-value {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-right: 6rem;
+}
+.ranking-value i {
+  flex: none;
+  min-width: 3px;
+  height: 18px;
+  background: rgb(var(--state));
+}
+.ranking-value span {
+  flex: none;
+}
+
+/* --- Money ------------------------------------------------------------------------------ */
+.guide-tiers li,
+.guide-cases li,
+.guide-eras li {
+  padding: 1.1rem 0;
+}
+.guide-cases p,
+.guide-eras p {
+  margin-top: 0.4rem;
+}
+.guide-cases .guide-quiet {
+  margin-top: 0;
+}
+.grant-bar {
+  display: flex;
+  gap: 2px;
+  margin: 0.55rem 0;
+}
+/* The bar is as wide as its column, whatever the measure of the text. */
+.guide-part-body .grant-bar {
+  max-width: none;
+}
+.grant-bar span {
+  min-width: 0;
+  padding: 0.5rem 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+}
+.grant-bar span + span {
+  background: rgb(var(--sea));
+  color: rgb(var(--ink));
+}
+.route-answer .guide-lines,
+.route-answer .grant-bar {
+  margin-top: 0.6rem;
+}
+
+/* --- History ----------------------------------------------------------------------------- */
+.guide-eras li {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+}
+.guide-year {
+  font-family: var(--letter);
+  font-size: var(--t-lead);
+}
+
+/* --- Offices ------------------------------------------------------------------------------- */
+.guide-offices > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.4rem 1.5rem;
+  padding: 1rem 0 0.4rem;
+}
+.guide-offices .phones {
+  justify-content: flex-end;
+  max-width: 21rem;
+}
+.guide-offices details {
+  grid-column: 1 / -1;
+}
+.guide-offices summary {
+  display: list-item;
+  width: fit-content;
+  padding: 0.6rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.guide-offices summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.guide-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+/* --- The film, back on the water -------------------------------------------------------------- */
+.film-tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 2rem 3rem;
+  align-items: center;
+  max-width: 88rem;
+  padding: 4rem var(--gutter) 3rem;
+  scroll-margin-top: -4rem;
+}
+.film-tour-video {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--r-plate);
+}
+.film-tour-text > * + *,
+.film-tour-beats > * + * {
+  margin-top: 0.9rem;
+}
+.film-tour-text h2 {
+  font-family: var(--letter);
+  font-size: var(--t-h2);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+.film-tour .source-note {
+  margin-top: 0.15rem;
+  color: inherit;
+}
+.guide .site-footer {
+  color: rgb(var(--ink));
+}
+.guide .site-footer > div {
+  margin: 0;
+}
+
+/* Bars grow from their baseline as they scroll into view, so each figure is
+   read as it arrives; uncovered, not stretched, so its words stay true. Only where the browser can tie an animation to
+   scrolling; elsewhere they are simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .grow-bar {
+      animation: motion-grow linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 20%;
+    }
+  }
+}
+@keyframes motion-grow {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* --- Smaller screens ------------------------------------------------------------------------------ */
+@media (max-width: 1320px) {
+  .guide-part {
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    column-gap: 2.25rem;
+  }
+  .route {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 23rem);
+    gap: 2.25rem;
+  }
+}
+@media (max-width: 1100px) {
+  .guide {
+    --sheet: var(--gutter);
+  }
+  .guide-opening {
+    padding-bottom: 1rem;
+  }
+  .guide-body {
+    display: block;
+  }
+  /* The strip sticks for the whole body, so the aside must not contain it. */
+  .guide-body > aside {
+    display: contents;
+  }
+  .guide-body > aside > p {
+    display: none;
+  }
+  .guide-sections {
+    position: sticky;
+    z-index: 20;
+    top: var(--header);
+    display: flex;
+    padding: 0.25rem var(--gutter) 0.5rem;
+    overflow-x: auto;
+    background: rgb(var(--sea));
+    scrollbar-width: none;
+  }
+  .guide-sheet {
+    border-radius: 0;
+  }
+  .guide-section,
+  .route-answer,
+  .film-tour {
+    scroll-margin-top: -1.5rem;
+  }
+}
+@media (max-width: 960px) {
+  .guide-section {
+    padding-top: 1.75rem;
+  }
+  .guide-part {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 2.75rem;
+  }
+  .film-tour {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 2.5rem;
+  }
+
+  .route {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-inline: calc(-1 * var(--sheet));
+  }
+  .route-questions {
+    position: static;
+    max-width: none;
+    padding: 1rem 0 0;
+  }
+  .route fieldset {
+    padding-inline: var(--sheet);
+  }
+  .route-progress {
+    position: sticky;
+    z-index: 10;
+    bottom: 0;
+    flex-wrap: nowrap;
+    padding: 0.6rem var(--sheet) max(0.6rem, env(safe-area-inset-bottom, 0px));
+    background: rgb(var(--paper));
+    border-top: 1px solid rgb(var(--rule));
+    line-height: 1.2;
+  }
+  .route-progress > span {
+    flex: 1;
+  }
+  .route-progress :is(.btn, .btn-solid) {
+    display: inline-flex;
+    padding-inline: 0.85rem;
+    white-space: nowrap;
+  }
+  .route-answer {
+    min-height: 0;
+    margin-top: 0;
+    --top: 1.6rem;
+    --left: var(--sheet);
+    scroll-margin-top: -0.5rem;
+    border-radius: 0;
+  }
+
+  .timeline-bar > span {
+    justify-content: center;
+    padding: 0;
+  }
+  /* Too narrow for words here; the numbers lead to the rows below. */
+  .timeline-bar i {
+    display: none;
+  }
+
+  .guide-table,
+  .guide-table :is(tbody, tr, th, td, caption) {
+    display: block;
+  }
+  .guide-table thead {
+    display: none;
+  }
+  .guide-table tbody tr {
+    padding: 1rem 0;
+  }
+  .guide-table :is(tbody th, td) {
+    padding: 0.2rem 0;
+  }
+  .guide-table tbody th {
+    font-size: var(--t-lead);
+  }
+  .guide-table td {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .guide-table td::before {
+    content: attr(data-label);
+    font-weight: 700;
+  }
+  .guide-table .is-number {
+    text-align: left;
+  }
+  .guide-ranking tbody tr {
+    padding: 0.35rem 0 0.75rem;
+  }
+  .guide-ranking td:nth-child(2) {
+    width: auto;
+  }
+}
+@media (max-width: 640px) {
+  .timeline-stage {
+    grid-template-columns: 1.5rem minmax(0, 1fr) 1.25rem;
+  }
+  .timeline-time {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .timeline-detail {
+    padding-left: 2.25rem;
+  }
+  .route-options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-offices > li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .guide-offices .phones {
+    justify-content: flex-start;
+  }
+  .guide-lines > div {
+    grid-template-columns: 6.25rem minmax(0, 1fr);
+  }
+  .guide-eras li {
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+  }
+  .sg-cells {
+    gap: 1px;
+  }
+}

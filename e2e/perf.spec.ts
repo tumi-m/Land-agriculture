@@ -52,7 +52,7 @@ async function firstFrameMs(page: import("@playwright/test").Page): Promise<numb
 }
 
 /**
- * Moves the "Separate regions" slider through the depths, one step per
+ * Moves the slider slider through the depths, one step per
  * STEP_INTERVAL_MS, counting every painted frame until FRAME_TARGET or the
  * cap. Returns the honest throughput of the animation, not a race against a
  * fixed timeout.
@@ -132,7 +132,7 @@ test("perf: first frame, depth sweep, heap, WebGL errors", async ({ browser }) =
       // are warm; a cold compile must not masquerade as frame cost.
       if (run === 2) {
         await page
-          .locator(".anatomy-loading")
+          .locator(".stage-state")
           .waitFor({ state: "hidden", timeout: 30_000 })
           .catch(() => {});
         await page.waitForTimeout(1_000);

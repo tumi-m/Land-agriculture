@@ -1,0 +1,301 @@
+/*
+ * The Compare view: the finding and a flat map on the water, and the ranked
+ * bars on a plate down the right-hand side. On a small screen the plate comes
+ * after the map and the whole view scrolls as a page.
+ */
+.compare {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(480px, 40vw, 640px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* --- The finding and the map, on the water ------------------------------------ */
+.compare-lead {
+  /* Stays while a long plate scrolls past it. */
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  height: calc(100svh - var(--header));
+  min-height: 34rem;
+  padding: 1.25rem var(--gutter) 1.5rem;
+}
+.compare-title h1 {
+  max-width: 17em;
+  font-family: var(--letter);
+  font-size: clamp(2.125rem, 1.35rem + 2.2vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+.compare-title p {
+  max-width: 40rem;
+  margin-top: 0.6rem;
+  font-size: var(--t-lead);
+  line-height: 1.35;
+}
+.compare-map {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  container-type: size;
+}
+.compare-land {
+  position: relative;
+  /* As large as both the width and the height left over allow. */
+  width: min(100cqw, (100cqh - 2.5rem) * 1.13);
+}
+.compare-land svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.compare-area {
+  fill: var(--day);
+  stroke: rgb(var(--ink) / 0.7);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  cursor: pointer;
+  transition: fill 320ms;
+}
+.dark .compare-area {
+  fill: var(--night);
+}
+.compare-area.is-missing,
+.dark .compare-area.is-missing {
+  fill: url(#compare-missing);
+}
+.compare-area.is-pointed,
+.compare-area.is-selected {
+  stroke: rgb(var(--ink));
+  stroke-width: 3.5;
+}
+.compare-lesotho {
+  fill: var(--day);
+}
+.dark .compare-lesotho {
+  fill: var(--night);
+}
+#compare-missing rect {
+  fill: rgb(var(--paper));
+}
+#compare-missing path {
+  stroke: rgb(var(--faint) / 0.45);
+  stroke-width: 4;
+}
+.compare-name {
+  position: absolute;
+  padding: 0 0.3em 0.06em;
+  border-radius: 4px;
+  font-family: var(--letter);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  --halo: rgb(var(--paper) / 0.75);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.compare-name.is-selected {
+  background: rgb(var(--ink));
+  color: rgb(var(--paper));
+  text-shadow: none;
+}
+/* Letters straight onto the gap, as the model names its neighbours. */
+.compare-name.is-abroad {
+  font-size: 1rem;
+  font-style: italic;
+  font-weight: 400;
+  text-shadow: none;
+}
+.compare-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.25rem;
+  font-size: var(--t-small);
+}
+.compare-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.compare-key svg {
+  width: 22px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+/* --- The ranked bars ------------------------------------------------------------ */
+.compare-plate {
+  padding: 1.25rem 1.6rem 1.75rem;
+  border-radius: var(--r-plate) 0 0 0;
+}
+.compare-plate .rows {
+  margin-top: 0.75rem;
+}
+.compare .row {
+  grid-template-columns: 8.25rem minmax(0, 1fr) 6.5rem;
+  min-height: 54px;
+}
+.compare .row[data-pointed]:not([aria-pressed="true"]) {
+  background: rgb(var(--raised));
+}
+.compare .row > * {
+  grid-row: 1;
+}
+.compare .row > span {
+  grid-column: 3;
+  font-weight: 700;
+}
+.compare .row > span[data-missing] {
+  font-weight: 400;
+  color: rgb(var(--muted));
+}
+.compare .row > i {
+  grid-column: 2;
+}
+.compare .row i i {
+  display: block;
+  /* The smallest real amount still shows. */
+  min-width: 3px;
+  height: 22px;
+  border-radius: 0 4px 4px 0;
+  background: var(--day);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink) / 0.35);
+  transition:
+    width 420ms var(--ease),
+    background-color 320ms;
+}
+.dark .compare .row i i {
+  background: var(--night);
+}
+.compare .row[aria-pressed="true"] i i {
+  background: rgb(var(--paper));
+}
+.compare .row[aria-pressed="true"] > span {
+  color: inherit;
+}
+.compare-figures {
+  display: grid;
+  gap: 0.9rem;
+  justify-items: start;
+  padding: 0.9rem 0 1.25rem;
+}
+.compare-figures p,
+.compare-source {
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: rgb(var(--muted));
+}
+.compare-figures dl {
+  width: 100%;
+}
+.compare-figures dd {
+  font-size: var(--t-lead);
+}
+.compare-source {
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid rgb(var(--rule));
+}
+.compare-source .link {
+  justify-self: start;
+  min-height: 44px;
+  color: rgb(var(--ink));
+}
+
+@media (max-width: 1100px) {
+  .compare {
+    display: block;
+  }
+  .compare-lead {
+    position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: start;
+    height: auto;
+    min-height: 0;
+  }
+  .compare-map {
+    container-type: normal;
+  }
+  .compare-land {
+    width: 100%;
+  }
+  .compare-name {
+    font-size: 1rem;
+  }
+  .compare-plate {
+    min-height: 100%;
+    padding-inline: var(--gutter);
+    border-radius: var(--r-plate) var(--r-plate) 0 0;
+  }
+}
+
+/* Too small a gap for its name. */
+@media (max-width: 900px) {
+  .compare-name.is-abroad {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .compare-lead {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding-top: 0.5rem;
+    padding-bottom: 1.25rem;
+  }
+  .compare-title p {
+    font-size: var(--t-small);
+  }
+  .compare-name {
+    font-size: var(--t-note);
+  }
+  .compare-plate {
+    padding-top: 1rem;
+  }
+  .compare-plate .segmented button {
+    padding-inline: 0.25rem;
+  }
+  /* The bar takes the whole width, under its name and its amount. */
+  .compare .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem 1rem;
+    min-height: 56px;
+  }
+  .compare .row > span {
+    grid-column: 2;
+  }
+  .compare .row > i {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 12px;
+  }
+  .compare .row i i {
+    height: 12px;
+  }
+  /* Three columns are too narrow for "Not recorded". */
+  .compare-figures dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+  .compare-figures dl > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .compare-figures dd {
+    font-size: var(--t-small);
+  }
+}

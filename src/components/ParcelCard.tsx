@@ -8,7 +8,7 @@ import type { Listing } from '@/lib/types';
 
 const STATUS_STYLE: Record<Listing['status'], string> = {
   open: 'border-good/40 text-good',
-  'closing-soon': 'border-clay text-clay',
+  'closing-soon': 'border-accent text-accent',
   assessment: 'border-rule text-muted',
   allocated: 'border-rule text-faint',
   unknown: 'border-rule text-muted',
@@ -51,7 +51,7 @@ export default function ParcelCard({
             aria-hidden="true"
             className={cx(
               'mt-1 shrink-0 font-mono text-sm text-faint transition-transform duration-200',
-              open && 'rotate-90 text-clay',
+              open && 'rotate-90 text-accent',
             )}
           >
             ▸
@@ -73,7 +73,7 @@ export default function ParcelCard({
               <span aria-hidden="true">·</span>
               <span>{listing.district}</span>
               <span aria-hidden="true">·</span>
-              <span className={listing.status === 'allocated' ? 'text-faint' : 'text-clay'}>
+              <span className={listing.status === 'allocated' ? 'text-faint' : 'text-accent'}>
                 {closing}
               </span>
             </span>
@@ -103,7 +103,7 @@ export default function ParcelCard({
               <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
                 {listing.infrastructure.map((item) => (
                   <li key={item} className="flex gap-2 text-sm text-ink">
-                    <span aria-hidden="true" className="mt-[7px] h-1 w-1 shrink-0 bg-clay" />
+                    <span aria-hidden="true" className="mt-[7px] h-1 w-1 shrink-0 bg-accent" />
                     <span className="leading-snug">{item}</span>
                   </li>
                 ))}
@@ -120,7 +120,7 @@ export default function ParcelCard({
               </div>
               <div className="space-y-1 text-sm">
                 <p className="num text-ink">{listing.contact.phone}</p>
-                <p className="break-all text-clay">{listing.contact.email}</p>
+                <p className="break-all text-accent">{listing.contact.email}</p>
               </div>
             </div>
           </div>
@@ -140,7 +140,7 @@ export default function ParcelCard({
                   aria-hidden="true"
                   className={cx(
                     'font-mono text-sm text-faint transition-transform duration-200',
-                    platesOpen && 'rotate-90 text-clay',
+                    platesOpen && 'rotate-90 text-accent',
                   )}
                 >
                   ▸

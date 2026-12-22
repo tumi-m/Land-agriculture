@@ -6,7 +6,7 @@ import { collectQuality, type QualityReport } from "./helpers/quality";
 /**
  * M0.3 quality harness. Drives the explorer through a fixed matrix —
  * two form factors × light/dark, in the anatomy view (the four-layer model,
- * its sliders pinned to depths 0, 1/3, 2/3 and 1), the atlas view (sheet
+ * its slider pinned to depths 0, 1/3, 2/3 and 1), the atlas view (sheet
  * closed, then the notice sheet open) — and records the same six numbers for
  * every state. It changes nothing in the product; it only reads geometry and
  * computed styles, never asserts pass/fail, so the run is a measurement.
@@ -22,7 +22,7 @@ const FORM_FACTORS = [
 ] as const;
 
 const SCHEMES = ["light", "dark"] as const;
-/** Anatomy "Separate regions" depths, as fractions of the slider's 0–1. */
+/** Anatomy slider depths, as fractions of the slider's 0–1. */
 const DEPTHS = [0, 0.33, 0.66, 1] as const;
 
 const OUT = "test-results/quality";
@@ -38,11 +38,11 @@ async function setTheme(page: import("@playwright/test").Page, scheme: "light" |
 
 async function settle(page: import("@playwright/test").Page) {
   await page
-    .locator("canvas, .anatomy-loading")
+    .locator("canvas, .stage-state")
     .first()
     .waitFor({ state: "visible", timeout: 20_000 })
     .catch(() => {});
-  // Measuring mid-animation races the dossier's 250 ms rise and the explode
+  // Measuring mid-animation races the panel's rise and the explode
   // transition; wait until none of the tracked elements is still moving,
   // with a generous cap so a stuck animation degrades to a slow pass rather
   // than a failure.
@@ -126,7 +126,7 @@ test("quality: measure the explorer across its states", async ({ browser }) => {
       await settle(page);
       await setTheme(page, scheme);
       await page
-        .locator(".map-selection-chip, .province-detail, [data-chrome]")
+        .locator("#land-panel")
         .first()
         .waitFor({ state: "visible", timeout: 10_000 })
         .catch(() => {});

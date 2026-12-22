@@ -18,7 +18,7 @@ export function parseTokenTriplet(value: string): string {
   return `rgb(${parts[0]}, ${parts[1]}, ${parts[2]})`;
 }
 
-/** Reads one token (for example "--clay") as an rgb() colour string. */
+/** Reads one token (for example "--accent") as an rgb() colour string. */
 export function readToken(name: string): string {
   if (typeof document === "undefined") {
     throw new Error(`tokens: readToken("${name}") needs a browser document`);

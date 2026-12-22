@@ -1,38 +1,34 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Manrope, Inter } from "next/font/google";
+import { Gentium_Book_Plus, Source_Sans_3 } from "next/font/google";
 import "maplibre-gl/dist/maplibre-gl.css";
 import "../styles/tokens.css";
-import "../styles/ui.css";
 import "./globals.css";
-import "../styles/explorer.css";
-import "../styles/terrain.css";
-import "../styles/terrain-phone.css";
-import "../styles/dossier.css";
-import "../styles/anatomy.css";
-import "../styles/panels.css";
-import "../styles/shell.css";
+import "../styles/controls.css";
+import "../styles/frame.css";
+import "../styles/model.css";
 import "../styles/district-card.css";
+import "../styles/land.css";
+import "../styles/panel.css";
+import "../styles/compare.css";
+import "../styles/pages.css";
+import "../styles/guide.css";
+import "../styles/search.css";
 import "../styles/motion.css";
-import "../styles/provenance.css";
+import "../styles/utilities.css";
 
-const sans = Inter({
+const sans = Source_Sans_3({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-sans",
 });
 
-const display = Manrope({
+/** Place names and headings; the italic is for water, as on a printed map. */
+const display = Gentium_Book_Plus({
   subsets: ["latin"],
   display: "swap",
-  weight: ["400", "600"],
+  weight: ["400", "700"],
+  style: ["normal", "italic"],
   variable: "--font-display",
-});
-
-const mono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-  variable: "--font-mono",
 });
 
 export const metadata: Metadata = {
@@ -59,9 +55,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     // Literal colours: meta theme-color takes no CSS variables.
-    // They mirror --paper in src/styles/tokens.css.
-    { media: "(prefers-color-scheme: light)", color: "#F4F3EE" },
-    { media: "(prefers-color-scheme: dark)", color: "#0E1513" },
+    // They mirror --sea in src/styles/tokens.css.
+    { media: "(prefers-color-scheme: light)", color: "#8FC3CF" },
+    { media: "(prefers-color-scheme: dark)", color: "#123F4D" },
   ],
 };
 
@@ -76,18 +72,15 @@ export default function RootLayout({
   return (
     <html
       lang="en-ZA"
-      className={`${sans.variable} ${mono.variable} ${display.variable}`}
+      className={`${sans.variable} ${display.variable}`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-dvh font-sans antialiased">
-        <a
-          href="#map"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:font-mono focus:text-2xs focus:uppercase focus:tracking-widest focus:text-paper"
-        >
-          Skip to map
+      <body>
+        <a href="#main" className="skip-link">
+          Skip to content
         </a>
         {children}
       </body>

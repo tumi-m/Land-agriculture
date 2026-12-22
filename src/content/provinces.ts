@@ -33,6 +33,19 @@ export interface ProvinceRecord {
   pssc: Pssc;
 }
 
+/** The usual short forms, for a map with no room to write the name. */
+export const SHORT_NAMES: Record<ProvinceCode, string> = {
+  NC: "NC",
+  WC: "WC",
+  EC: "EC",
+  FS: "FS",
+  NW: "NW",
+  LP: "LP",
+  GP: "GP",
+  MP: "MP",
+  KZN: "KZN",
+};
+
 export const PROVINCE_ORDER: ProvinceCode[] = ['EC', 'FS', 'GP', 'KZN', 'LP', 'MP', 'NC', 'NW', 'WC'];
 
 export const PROVINCES: Record<ProvinceCode, ProvinceRecord> = {

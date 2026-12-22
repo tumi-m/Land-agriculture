@@ -2,8 +2,25 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { loadDem } from "@/lib/dem";
-import { DISTRICTS_BY_PROVINCE, LESOTHO, MAP_HEIGHT, MAP_WIDTH, PROVINCE_LABELS, PROVINCE_SHAPES } from "@/lib/geo";
-import { LAND_LAYERS, sliceHeight, spacedLabels, stackLevel, type LandLayer } from "@/lib/exploded-map";
+import {
+  DISTRICTS,
+  DISTRICTS_BY_PROVINCE,
+  LESOTHO,
+  MAP_HEIGHT,
+  MAP_WIDTH,
+  PROVINCE_NAMES_AT,
+  PROVINCE_SHAPES,
+  path,
+  project,
+} from "@/lib/geo";
+import {
+  LAND_LAYERS,
+  noticesForDistrict,
+  sliceHeight,
+  spacedLabels,
+  stackLevel,
+  type LandLayer,
+} from "@/lib/exploded-map";
 import type { ProvinceCode } from "@/lib/types";
 import { isolatedDistrict, useExplorer } from "@/state/explorer";
 import {
@@ -13,11 +30,22 @@ import {
   presetFor,
   type CameraPresetId,
 } from "@/scene/camera";
-import { createSceneCore, type SceneCore } from "@/scene/core";
+import { SHADOW_REACH, createSceneCore, type SceneCore } from "@/scene/core";
 import { dress, normalTexture, veilOf } from "@/scene/materials";
 import { pieceTransforms, stageDepth } from "@/scene/depth";
 import { loadSkin, loadSliceTexture } from "@/scene/textures";
-import { buildFootprints, makePiece, raisePiece, wallOf, type Piece } from "@/scene/pieces";
+import { SLABS } from "@/design/ramps";
+import {
+  PLATE_RISE,
+  buildFootprints,
+  makePiece,
+  raisePiece,
+  reachOf,
+  wallOf,
+  type Piece,
+} from "@/scene/pieces";
+import { makePins } from "@/scene/pins";
+import { landHeight, softened } from "@/scene/relief";
 import { firstHit, isTap, normalisedPointer, pickableMeshes } from "@/scene/picking";
 import {
   clampLabelPoint,
@@ -31,12 +59,40 @@ import { easeOut, prefersReducedMotion } from "@/lib/useTween";
 /** How long the camera takes to reach a new selection, and to follow a slider. */
 const FLIGHT_MS = 1000;
 const FOLLOW_MS = 380;
-const SUNRISE_MS = 2200;
+/** On arrival the provinces part a little and settle back, once. */
+const BREATH_MS = 1900;
+const BREATH_DEPTH = 0.2;
 /** Land outside the choice lies down flat on the table; the choice stands up. */
 const RESTING_HEIGHT = 0.1;
 const NEIGHBOUR_HEIGHT = 0.4;
 /** Empty stage kept around whatever is framed, in px. */
 const FRAME_MARGIN = 28;
+const PHONE_MARGIN = 10;
+/** A stage this narrow is a phone: seen from higher up, with smaller pins. */
+const PHONE = 641;
+const PIN_SIZE = 17;
+const PHONE_PIN_SIZE = 11;
+/** However tall a sheet grows, the land is framed in at least this share. */
+const LEAST_FREE = 0.26;
+/** On a wide screen the title stands to the left of the country. */
+const TITLE_SPACE = 190;
+/** The least width a district's stack of layers should be given. */
+const STACK_WIDTH = 480;
+/** A name may stand this far over the edge of its land. */
+const NAME_ROOM = 18;
+/** Below this width a panel is a bottom sheet; see src/styles/tokens.css. */
+const COMPACT = "(max-width: 900px)";
+
+/** The names on the water and the countries next door, by lon/lat. */
+export const SEA_NAMES = [
+  { id: "atlantic", name: "Atlantic Ocean", at: [14.6, -28.3] },
+  { id: "indian", name: "Indian Ocean", at: [31.6, -32.4] },
+  { id: "lesotho", name: "Lesotho", at: [28.25, -29.6] },
+  { id: "eswatini", name: "Eswatini", at: [32.5, -25.95] },
+  { id: "botswana", name: "Botswana", at: [23.4, -23.9] },
+  { id: "zimbabwe", name: "Zimbabwe", at: [30.1, -20.6] },
+  { id: "mozambique", name: "Mozambique", at: [33.3, -24.4] },
+] as const satisfies { id: string; name: string; at: [number, number] }[];
 
 export interface Insets {
   top: number;
@@ -54,27 +110,35 @@ export interface ModelFocus {
   layer: LandLayer;
 }
 
+/** Where an element comes to rest, whatever it is animating from. */
+const restingBox = (el: HTMLElement) => {
+  let left = 0;
+  let top = 0;
+  for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) {
+    left += e.offsetLeft;
+    top += e.offsetTop;
+  }
+  return { left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
+};
+
 /**
  * How much of the stage the chrome covers on each side. A bar, dock or panel
- * says which edge it holds with data-edge; its resting box is read from
- * layout, not from the screen, so a panel still sliding in counts in full.
+ * says which edge it holds with data-edge: one word, or two where a small
+ * screen moves it ("right bottom" is a side panel that becomes a sheet, and
+ * "none" holds no edge). Its resting box is read from layout, not from the
+ * screen, so a panel still sliding in counts in full.
  */
 export function chromeInsets(stage: HTMLElement): Insets {
-  const box = (el: HTMLElement) => {
-    let left = 0;
-    let top = 0;
-    for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) {
-      left += e.offsetLeft;
-      top += e.offsetTop;
-    }
-    return { left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
-  };
+  const box = restingBox;
   const frame = box(stage);
   const insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+  const compact = window.matchMedia(COMPACT).matches;
   for (const el of document.querySelectorAll<HTMLElement>("[data-edge]")) {
     if (!el.offsetWidth || !el.offsetHeight) continue;
+    const [wide, small = wide] = el.dataset.edge!.split(" ");
+    const edge = (compact ? small : wide) as keyof Insets | "none";
+    if (edge === "none") continue;
     const b = box(el);
-    const edge = el.dataset.edge as keyof Insets;
     const covered = {
       top: b.bottom - frame.top,
       left: b.right - frame.left,
@@ -83,6 +147,7 @@ export function chromeInsets(stage: HTMLElement): Insets {
     }[edge];
     insets[edge] = Math.max(insets[edge], covered);
   }
+  insets.bottom = Math.min(insets.bottom, stage.offsetHeight * (1 - LEAST_FREE) - insets.top);
   return insets;
 }
 
@@ -91,6 +156,7 @@ export interface ModelScene {
   labels: RefObject<Map<string, HTMLButtonElement>>;
   sliceLabels: RefObject<Map<string, HTMLButtonElement>>;
   leaders: RefObject<Map<string, SVGLineElement>>;
+  seas: RefObject<Map<string, HTMLSpanElement>>;
   core: RefObject<SceneCore | null>;
   ready: boolean;
   settled: boolean;
@@ -133,6 +199,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
   const labels = useRef(new Map<string, HTMLButtonElement>());
   const sliceLabels = useRef(new Map<string, HTMLButtonElement>());
   const leaders = useRef(new Map<string, SVGLineElement>());
+  const seas = useRef(new Map<string, HTMLSpanElement>());
   const core = useRef<SceneCore | null>(null);
   const handles = useRef<Handles | null>(null);
   const latest = useRef(focus);
@@ -171,7 +238,6 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     const country = new THREE.Box3();
     for (const p of provinces) country.expandByObject(p.group);
     const centre = country.getCenter(new THREE.Vector3()).setY(0);
-    const width = country.max.x - country.min.x;
     const districts: Piece[] = [];
     const opened = new Set<string>();
     let dem: Awaited<ReturnType<typeof loadDem>> = null;
@@ -191,18 +257,27 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     };
     // Land next door: there to be seen, not to be chosen.
     const lesotho = makePiece("lesotho", "FS", LESOTHO, false);
-    veilOf(lesotho.meshes[0]).value = veilOf(wallOf(lesotho.meshes[0])).value = 0.86;
+    veilOf(lesotho.meshes[0]).value = veilOf(wallOf(lesotho.meshes[0])).value = 0.78;
     [...provinces, lesotho].forEach(place);
     const footprints = buildFootprints(provinces);
     for (const { outline } of footprints) scene.add(outline);
     // Names stand where a cartographer would put them, not at the middle of
     // a bounding box that may lie over the next province.
+    const onMap = ([x, y]: [number, number]) =>
+      new THREE.Vector3((x - MAP_WIDTH / 2) / 10, 0, (y - MAP_HEIGHT / 2) / 10);
     const nameAt = new Map(
-      PROVINCE_LABELS.map((l) => [
-        l.code as string,
-        new THREE.Vector3((l.x - MAP_WIDTH / 2) / 10, 0, (l.y - MAP_HEIGHT / 2) / 10).sub(centre),
-      ]),
+      Object.entries(PROVINCE_NAMES_AT).map(([code, at]) => [code, onMap(project(at)).sub(centre)]),
     );
+    const seaAt = SEA_NAMES.map(({ id, at }) => ({ id, point: onMap(project([...at])).sub(centre) }));
+    /** One pin for each district with reviewed adverts, at its middle. */
+    const pinned = DISTRICTS.filter((d) => noticesForDistrict(d.province, d.id).length).map(
+      (d) => {
+        const world = onMap(path.centroid(d.geometry));
+        return { id: d.id, province: d.province, world, at: world.clone().sub(centre) };
+      },
+    );
+    const pins = makePins(pinned.length);
+    scene.add(pins.points);
 
     /** A province's districts are built the first time it is opened. */
     const open = (code: ProvinceCode | null) => {
@@ -220,15 +295,16 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
 
     void Promise.all([loadDem(), loadSkin()]).then(([grid, surface]) => {
       if (gone) return;
-      dem = grid;
+      dem = grid && softened(grid);
       skin = surface;
       if (grid) {
-        for (const piece of [...provinces, lesotho, ...districts]) raisePiece(piece, grid);
-        normals = normalTexture(grid);
+        for (const piece of [...provinces, lesotho, ...districts]) raisePiece(piece, dem!);
+        normals = normalTexture(dem!);
       }
       for (const piece of [...provinces, lesotho, ...districts]) dressPiece(piece);
       setRelief(grid ? "ready" : "failed");
       setDressed(true);
+      arrived = performance.now();
       engine.castShadows();
       frame({ ms: 0 });
     });
@@ -236,8 +312,11 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     // ── Where everything goes ───────────────────────────────────────────
     /** The pure function's inputs, read by both the framing and the frame
      *  loop, so what is drawn and what is aimed at cannot disagree. */
-    const depthInput = () => ({
-      depth: stageDepth(latest.current.depth, useExplorer.getState().selection),
+    const depthInput = (more = 0) => ({
+      depth: stageDepth(
+        Math.min(1, latest.current.depth + more),
+        useExplorer.getState().selection,
+      ),
       selection: useExplorer.getState().selection,
       provinces: provinces.map((p) => ({
         id: p.id as ProvinceCode,
@@ -260,29 +339,67 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       time: number;
       ms: number;
     } | null = null;
-    let opening = false;
     /** The reader has moved the camera; leave it where they put it. */
     let held = false;
+    /** The drag under way turns the land, rather than zooming or sliding it. */
+    let turning = false;
+    /** Where the title and its words end, so no sea is lettered across them. */
+    let words = { right: 0, bottom: 0 };
     let insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+    /** The top right corner of the key, which holds the bottom left. */
+    let key = { right: 0, top: Infinity };
+    /** Space kept free at the left for words that stand beside the land, at
+     *  the top for words that stand over it, and at the bottom for the key. */
+    let beside = 0;
+    let above = 0;
+    let below = 0;
 
     const measure = () => {
       insets = chromeInsets(el);
+      const box = restingBox(el);
+      const title = [
+        ...(el.parentElement?.querySelectorAll<HTMLElement>(".stage-title > *") ?? []),
+      ].map(restingBox);
+      words = {
+        right: Math.max(0, ...title.map((r) => r.right - box.left + 40)),
+        bottom: Math.max(0, ...title.map((r) => r.bottom - box.top + 12)),
+      };
+      const plate = el.parentElement?.querySelector<HTMLElement>(".stage-key");
+      const held = plate?.offsetWidth ? restingBox(plate) : null;
+      key = held
+        ? { right: held.right - box.left + 12, top: held.top - box.top - 12 }
+        : { right: 0, top: Infinity };
+      above = below = 0;
+      const tags =
+        Math.max(0, ...[...sliceLabels.current.values()].map((n) => n.offsetWidth)) * 1.1;
+      // The layers' tags stand between the words and the stack, where the
+      // window is wide enough for all three.
+      const room = el.clientWidth - insets.right - tags - STACK_WIDTH;
+      beside = latest.current.district
+        ? tags + Math.max(0, Math.min(words.right - 40, room))
+        : latest.current.selected || window.matchMedia(COMPACT).matches
+          ? 0
+          : TITLE_SPACE;
+      offsetView();
+    };
+    /** Aims the camera at the middle of the space the page leaves free. */
+    const offsetView = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (w < 1 || h < 1) return;
       camera.setViewOffset(
         w,
         h,
-        (insets.right - insets.left) / 2,
-        (insets.bottom - insets.top) / 2,
+        (insets.right - insets.left - beside) / 2,
+        (insets.bottom + below - insets.top - above) / 2,
         w,
         h,
       );
       camera.updateProjectionMatrix();
     };
 
-    /** The corners of whatever the choice puts on the table. */
-    const subject = (): THREE.Vector3[] => {
+    /** The outermost points of each piece the choice puts on the table. */
+    const subject = (): THREE.Vector3[][] => {
       const { selected, district, peel } = latest.current;
       open(selected);
       const transforms = pieceTransforms(depthInput());
@@ -292,19 +409,124 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         : selected
           ? districts.filter((p) => p.province === selected)
           : provinces;
-      return pieces.flatMap((p) => {
+      return pieces.map((p) => {
         const t = transforms.get(p.id);
+        const lift = child ? chosenLift(peel) : (t?.lift ?? 0);
         const top =
-          p.crown + (child ? sliceHeight(3, peel) + chosenLift(peel) : (t?.lift ?? 0));
-        const foot = child ? chosenLift(peel) : 0;
+          lift + (selected ? sliceHeight(LAND_LAYERS.length - 1, child ? peel : (t?.layerGap ?? 0)) : 0);
+        const foot = child ? lift : 0;
         const x = p.centre.x + (t?.offsetX ?? 0);
         const z = p.centre.z + (t?.offsetZ ?? 0);
-        return [-0.5, 0.5].flatMap((sx) =>
-          [-0.5, 0.5].flatMap((sz) =>
-            [foot, top].map((y) => new THREE.Vector3(x + sx * p.size.x, y, z + sz * p.size.z)),
-          ),
-        );
+        return reachOf(p).flatMap((r) => [
+          new THREE.Vector3(x + r.x, foot, z + r.z),
+          new THREE.Vector3(x + r.x, top + r.y, z + r.z),
+        ]);
       });
+    };
+
+    /** The view that holds the whole subject, looking this way. */
+    const fitted = (looking: THREE.Vector3, points = subject().flat()) => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      const margin = 2 * (w < PHONE ? PHONE_MARGIN : FRAME_MARGIN);
+      return fitView(points, looking, camera.fov, w / h, {
+        width: (w - insets.left - insets.right - margin - beside) / w,
+        height: (h - insets.top - insets.bottom - margin - above - below) / h,
+      });
+    };
+    /** Would this view put land, or its names, under the title or the key? */
+    const underWords = (
+      looking: THREE.Vector3,
+      { target, distance }: ReturnType<typeof fitView>,
+      pieces: THREE.Vector3[][],
+    ) => {
+      const eye = camera.clone();
+      eye.position.copy(target).addScaledVector(looking, distance);
+      eye.lookAt(target);
+      eye.updateMatrixWorld();
+      return pieces.some((points) => {
+        const at = points.map((p) => projectToScreen(p, eye, el.clientWidth, el.clientHeight));
+        const under = (s: { x: number; y: number }) =>
+          (s.x < words.right - 16 && s.y - NAME_ROOM < words.bottom) ||
+          (s.x < key.right && s.y > key.top);
+        return at.some(under);
+      });
+    };
+    /** An opened province fills the stage, and the title stands on the same
+     *  stage. Gives up whatever width and height keep the two apart and still
+     *  show the land at its largest. */
+    const standClear = (looking: THREE.Vector3) => {
+      if (!latest.current.selected || latest.current.district || matchMedia(COMPACT).matches) return;
+      const pieces = subject();
+      const points = pieces.flat();
+      const most = clearance();
+      let best = { ...most.stacked, distance: Infinity };
+      for (let i = 0; i <= 5; i++)
+        for (let j = 0; j <= 5; j++)
+          for (let k = 0; k <= 5; k++) {
+            beside = (most.beside * i) / 5;
+            above = (most.stacked.above * j) / 5;
+            below = (most.stacked.below * k) / 5;
+            offsetView();
+            const fit = fitted(looking, points);
+            if (fit.distance < best.distance && !underWords(looking, fit, pieces))
+              best = { beside, above, below, distance: fit.distance };
+          }
+      ({ beside, above, below } = best);
+      offsetView();
+    };
+    /** The space to give up so that nothing can meet the title or the key,
+     *  whichever way the land is turned. */
+    const clearance = () => {
+      const w = el.clientWidth - insets.left - insets.right;
+      const h = el.clientHeight - insets.top - insets.bottom;
+      const stacked = {
+        beside: 0,
+        above: Math.max(0, words.bottom - insets.top),
+        below: Math.max(0, el.clientHeight - insets.bottom - key.top),
+      };
+      const side = Math.max(0, Math.max(words.right, key.right) - insets.left);
+      const roomBeside = Math.min(w - side, h);
+      const roomBetween = Math.min(w, h - stacked.above - stacked.below);
+      return {
+        stacked,
+        beside: side,
+        anyWay: roomBeside > roomBetween ? { beside: side, above: 0, below: 0 } : stacked,
+      };
+    };
+    /** The reader has only turned the land, not zoomed or moved it, so the
+     *  camera backs off or closes in to keep all of it in the frame. */
+    let turned = false;
+    const keepInFrame = (speed: number) => {
+      const away = camera.position.clone().sub(controls.target);
+      if (beside && !latest.current.selected) {
+        // Turned on end, the land is tall enough to run under the words, and
+        // narrow enough to stand clear of them.
+        const home = presetDirection(DEFAULT_PRESET, false);
+        const turn = Math.abs(Math.sin(Math.atan2(away.x, away.z) - Math.atan2(home.x, home.z)));
+        const most = Math.min(words.right, el.clientWidth * 0.34);
+        const want = TITLE_SPACE + Math.max(0, most - TITLE_SPACE) * turn;
+        beside += (want - beside) * Math.min(1, speed);
+        offsetView();
+      } else if (
+        latest.current.selected &&
+        !latest.current.district &&
+        !matchMedia(COMPACT).matches
+      ) {
+        const want = clearance().anyWay;
+        beside += (want.beside - beside) * Math.min(1, speed);
+        above += (want.above - above) * Math.min(1, speed);
+        below += (want.below - below) * Math.min(1, speed);
+        offsetView();
+      }
+      const { target, distance } = fitted(away.clone().normalize());
+      const gap = distance - away.length();
+      const shift = target.sub(controls.target);
+      if (Math.abs(gap) < 0.02 && shift.length() < 0.02) return false;
+      const step = Math.min(1, speed);
+      controls.target.addScaledVector(shift, step);
+      camera.position.copy(controls.target).add(away.setLength(away.length() + gap * step));
+      return true;
     };
 
     const frame: Handles["frame"] = ({ direction, ms = FLIGHT_MS } = {}) => {
@@ -312,22 +534,14 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (w < 1 || h < 1) return;
-      const looking = direction ?? presetDirection(DEFAULT_PRESET);
-      // The chosen district's names stand to its left; leave them room.
-      const names = latest.current.district ? 190 : 0;
-      const { target, distance } = fitView(subject(), looking, camera.fov, w / h, {
-        width: (w - insets.left - insets.right - 2 * FRAME_MARGIN - names) / w,
-        height: (h - insets.top - insets.bottom - 2 * FRAME_MARGIN) / h,
-      });
+      const phone = w < PHONE;
+      const looking = direction ?? presetDirection(DEFAULT_PRESET, phone);
+      (pins.points.material as THREE.PointsMaterial).size = phone ? PHONE_PIN_SIZE : PIN_SIZE;
+      standClear(looking);
+      const { target, distance } = fitted(looking);
       const to = target.clone().addScaledVector(looking, distance);
       held = false;
-      // The opening shot lands wherever the frame now is.
-      if (opening && flight) {
-        flight.to = to;
-        flight.targetTo = target;
-        engine.wake();
-        return;
-      }
+      turned = false;
       flight = {
         from: camera.position.clone(),
         to,
@@ -336,12 +550,15 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         time: performance.now(),
         ms,
       };
+      // Names step aside for a long move and return where it lands, rather
+      // than jostling for room all the way there.
+      if (ms >= FLIGHT_MS && !reduced) el.dataset.flying = "";
       engine.wake();
     };
     /** Keeps the subject in frame while a slider moves it, at the angle the
      *  reader has chosen, unless they have taken the camera. */
     const follow = () => {
-      if (held || opening) return;
+      if (held) return;
       frame({
         direction: (flight ? flight.to.clone().sub(flight.targetTo) : camera.position.clone().sub(controls.target)).normalize(),
         ms: FOLLOW_MS,
@@ -349,32 +566,33 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     };
     const take = () => {
       flight = null;
-      opening = false;
+      delete el.dataset.flying;
       held = true;
+      turned = false;
     };
 
-    // ── The opening: provinces settle west to east as the sun comes up ──
-    const began = performance.now();
-    const drop = reduced ? 0 : width * 0.1;
-    const order = new Map(
-      [...provinces].sort((a, b) => a.centre.x - b.centre.x).map((p, i) => [p.id, i]),
-    );
-    const entrance = (id: string, now: number) => {
-      if (!drop) return 0;
-      const t = (now - began - (order.get(id) ?? 0) * 85) / 820;
-      return drop * (1 - easeOut(Math.min(1, Math.max(0, t))));
+    // ── The arrival ─────────────────────────────────────────────────────
+    // The page has been showing a photograph of the model in this very pose
+    // (.model-poster). The model takes its place, then breathes once: the
+    // provinces part and close again, which says what the slider is for.
+    let arrived = Infinity;
+    const breathing = (now: number) =>
+      !reduced &&
+      now - arrived < BREATH_MS &&
+      latest.current.depth === 0 &&
+      !latest.current.selected;
+    const breath = (now: number) => {
+      if (!breathing(now) || now < arrived) return 0;
+      return BREATH_DEPTH * Math.sin((Math.PI * (now - arrived)) / BREATH_MS) ** 2;
     };
-    for (const p of provinces) p.group.position.y = entrance(p.id, began);
-    const sunTo = engine.sun.position.clone();
-    const sunFrom = new THREE.Vector3(-180, 26, -40);
-    if (drop) engine.sun.position.copy(sunFrom);
-    /** Moves the sun; false once it is up. */
-    const sunrise = (now: number) => {
-      if (!drop || engine.sun.position.equals(sunTo)) return false;
-      const t = Math.min(1, (now - began) / SUNRISE_MS);
-      engine.sun.position.lerpVectors(sunFrom, sunTo, easeOut(t));
-      if (t === 1) engine.sun.position.copy(sunTo);
-      return true;
+
+    /** The slider moves with the breath, so it is seen to be what does it. */
+    let breathed = false;
+    const showDepth = (depth: number) => {
+      const slider = el.parentElement?.querySelector<HTMLInputElement>(".anatomy-slider input");
+      if (!slider) return;
+      slider.value = String(depth);
+      slider.parentElement?.style.setProperty("--at", String(depth));
     };
 
     // ── Names ───────────────────────────────────────────────────────────
@@ -387,8 +605,16 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       y: number;
       visible: boolean;
       rank: number;
+      /** Lettered across its point, or standing just above it. */
+      across: boolean;
     }[] = [];
-    const queueLabel = (id: string, point: THREE.Vector3, visible: boolean, rank = 0) => {
+    const queueLabel = (
+      id: string,
+      point: THREE.Vector3,
+      visible: boolean,
+      rank = 0,
+      across = false,
+    ) => {
       const node = labels.current.get(id);
       if (!node) return;
       const s = projectToScreen(point, camera, el.clientWidth, el.clientHeight);
@@ -399,12 +625,59 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         s.x < el.clientWidth - insets.right + 20 &&
         s.y > insets.top - 20 &&
         s.y < el.clientHeight - insets.bottom + 20;
-      pending.push({ node, id, x: s.x, y: s.y, visible: visible && !s.behind && inside, rank });
+      pending.push({ node, id, x: s.x, y: s.y, visible: visible && !s.behind && inside, rank, across });
     };
     // Measured only while drawn in full. Measuring a dot would say it fits,
     // turn it back into a name, collide, and flicker between the two.
     const labelSizes = new Map<string, { width: number; height: number }>();
+    let pinsAt: THREE.Vector3[] = [];
+    const nudges = new Map<string, [number, number]>();
+    let lettered = new Set<string>();
+    /** How far a name steps aside so it does not cover a pin, in px, or null
+     *  where the pins leave it no room at all. */
+    const clearOfPins = (
+      id: string,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      marks: { x: number; y: number }[],
+    ): [number, number] | null => {
+      const room = (el.clientWidth < PHONE ? PHONE_PIN_SIZE : PIN_SIZE) / 2 + 1;
+      const was = nudges.get(id) ?? [0, 0];
+      let best: [number, number] = [0, 0];
+      let least = Infinity;
+      for (let dy = -h; dy <= h; dy += 4)
+        for (let dx = -w * 0.5; dx <= w * 0.5; dx += w / 12) {
+          // Near its own place, and near where it stands now, so a name does
+          // not hop from side to side as the land turns.
+          const cost = Math.hypot(dx * 0.8, dy) + 0.4 * Math.hypot(dx - was[0], dy - was[1]);
+          if (cost >= least) continue;
+          if (
+            marks.some(
+              (m) =>
+                Math.abs(m.x - x - dx) < w / 2 + room && Math.abs(m.y - y - dy) < h / 2 + room,
+            )
+          )
+            continue;
+          least = cost;
+          best = [dx, dy];
+        }
+      if (least === Infinity) {
+        if (!breathing(performance.now())) nudges.delete(id);
+        return null;
+      }
+      const glide = reduced || !nudges.has(id) ? 1 : 0.3;
+      const next: [number, number] = [
+        was[0] + (best[0] - was[0]) * glide,
+        was[1] + (best[1] - was[1]) * glide,
+      ];
+      if (Math.hypot(best[0] - next[0], best[1] - next[1]) > 0.4) engine.wake();
+      nudges.set(id, next);
+      return next;
+    };
     const applyLabels = () => {
+      const marks = pinsAt.map((p) => projectToScreen(p, camera, el.clientWidth, el.clientHeight));
       for (const { node, id } of pending) {
         if (node.classList.contains("is-dot")) continue;
         const { offsetWidth, offsetHeight } = node;
@@ -415,16 +688,24 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         width: el.clientWidth - insets.left - insets.right,
         height: el.clientHeight - insets.top - insets.bottom,
       };
+      const cramped = new Set<string>();
       const { shown } = placeLabels(
         pending
           .filter((entry) => entry.visible)
           .map((entry) => {
             const { width: w, height: h } = labelSizes.get(entry.id) ?? { width: 110, height: 24 };
+            // The box includes a 44 px target; only the lettering must clear.
+            if (entry.across) {
+              const aside = clearOfPins(entry.id, entry.x, entry.y + 2, w - 12, h * 0.55, marks);
+              if (!aside) cramped.add(entry.id);
+              entry.x += aside?.[0] ?? 0;
+              entry.y += aside?.[1] ?? 0;
+            }
             // Clamped before the collision test: a name pulled in from the
             // edge can land on its neighbour.
             const p = clampLabelPoint(
               entry.x - insets.left,
-              entry.y - insets.top,
+              entry.y - insets.top + (entry.across ? h / 2 : 0),
               w,
               h,
               free.width,
@@ -432,12 +713,42 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
             );
             entry.x = p.x + insets.left;
             entry.y = p.y + insets.top;
-            return { id: entry.id, x: entry.x, y: entry.y, width: w, height: h, rank: entry.rank };
-          }),
+            // Names compete for room by their lettering. The 44 px target
+            // round each is invisible and may lie over a neighbour's.
+            const slack = entry.across ? h * 0.22 : 0;
+            return {
+              id: entry.id,
+              x: entry.x,
+              y: entry.y - slack,
+              width: w,
+              height: h - 2 * slack,
+              rank: entry.rank,
+            };
+          })
+          .filter((box) => !cramped.has(box.id)),
         labelCap(el.clientWidth),
       );
-      const drawn = new Set(shown);
+      // Names keep their form through the breath, rather than swapping for a
+      // short one and back again.
+      const held = breathing(performance.now()) && lettered.size > 0;
+      const drawn = held ? lettered : new Set(shown);
+      lettered = drawn;
       for (const entry of pending) {
+        // The mark sits on the land itself, where the name would have pointed.
+        if (!drawn.has(entry.id)) {
+          // A short form still keeps off the pins.
+          const aside =
+            entry.across &&
+            entry.visible &&
+            clearOfPins(`${entry.id}-short`, entry.x, entry.y, 24, 15, marks);
+          if (aside) {
+            entry.x += aside[0];
+            entry.y += aside[1];
+          }
+          entry.y += entry.across
+            ? (entry.node.offsetHeight - (labelSizes.get(entry.id)?.height ?? 24)) / 2
+            : 22;
+        }
         entry.node.style.transform = `translate(${entry.x}px,${entry.y}px) translate(-50%,-100%)`;
         entry.node.style.opacity = entry.visible ? "1" : "0";
         entry.node.classList.toggle("is-dot", entry.visible && !drawn.has(entry.id));
@@ -483,7 +794,12 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         }
         return { id: layer.id, visible: mesh.visible, ...edge };
       });
-      const gap = 48;
+      const tall = Math.max(...[...sliceLabels.current.values()].map((n) => n.offsetHeight));
+      if (!tall) {
+        for (const line of leaders.current.values()) line.style.opacity = "0";
+        return;
+      }
+      const gap = tall + 8;
       const ys = spacedLabels(
         entries.map((e) => e.y - gap / 2),
         insets.top + 12,
@@ -494,7 +810,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         const node = sliceLabels.current.get(entry.id);
         const line = leaders.current.get(entry.id);
         if (!node || !line) return;
-        const right = Math.max(insets.left + node.offsetWidth + 12, entry.x - 30);
+        const right = Math.max(insets.left + node.offsetWidth + 12, entry.x - 44);
         node.style.transform = `translate(${right - node.offsetWidth}px,${ys[i]}px)`;
         node.style.opacity = entry.visible ? "1" : "0";
         node.style.pointerEvents = entry.visible ? "auto" : "none";
@@ -502,7 +818,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         line.style.opacity = entry.visible ? "1" : "0";
         line.setAttribute("x1", String(right));
         line.setAttribute("y1", String(ys[i] + gap / 2 - 2));
-        line.setAttribute("x2", String(entry.x + 6));
+        line.setAttribute("x2", String(entry.x + 10));
         line.setAttribute("y2", String(entry.y));
       });
     };
@@ -556,8 +872,12 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       const store = useExplorer.getState();
       const solo = store.isolate ? isolatedDistrict(store.selection) : null;
       open(state.selected);
-      const transforms = pieceTransforms(depthInput());
-      let moved = sunrise(now) || now - began < SUNRISE_MS;
+      const posed = depthInput(breath(now));
+      const transforms = pieceTransforms(posed);
+      const apart = state.selected ? 0 : posed.depth;
+      if (breathing(now) || breathed) showDepth(state.depth + breath(now));
+      breathed = breathing(now);
+      let moved = breathing(now);
 
       // Opening a province starts a ripple: districts leave it from the
       // middle outwards. Choosing a district opens its layers from the floor.
@@ -572,6 +892,12 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         peelFor = state.district;
         peelAt = now;
       }
+
+      const lit = provinces.find((p) => p.id === state.selected);
+      if (lit) {
+        const reach = Math.max(lit.size.x, lit.size.z) + 6;
+        engine.lightUpon(lit.centre.x, lit.centre.z, Math.min(SHADOW_REACH, reach));
+      } else engine.lightUpon(0, 0, SHADOW_REACH);
 
       for (const p of provinces) {
         const t = transforms.get(p.id);
@@ -588,7 +914,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
           speed,
         );
         const hovered = !state.selected && p.id === hovering?.id;
-        p.group.position.y = entrance(p.id, now) + liftFor(p.id, hovered, speed);
+        p.group.position.y = liftFor(p.id, hovered, speed);
         const [scale, scaling] = toward(p.group.scale.y, state.selected ? RESTING_HEIGHT : 1, speed);
         p.group.scale.y = scale;
         if (scaling || before.distanceToSquared(p.group.position) > 1e-6) moved = true;
@@ -604,9 +930,16 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
           ),
           !state.selected,
           labelRank({ hovered, area: p.size.x * p.size.z }),
+          true,
         );
       }
-      const [rest, resting] = toward(lesotho.group.scale.y, state.selected ? RESTING_HEIGHT : 1, speed);
+      const [rest, resting] = toward(
+        lesotho.group.scale.y,
+        // As the provinces part it lies down with the rest of the chart, so it
+        // is not left standing inside the Free State.
+        state.selected ? RESTING_HEIGHT : 1 - (1 - RESTING_HEIGHT) * Math.min(1, apart * 2),
+        speed,
+      );
       lesotho.group.scale.y = rest;
       lesotho.group.visible = !solo;
       if (resting) moved = true;
@@ -645,8 +978,9 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
           mesh.visible = visible;
           const level = stackLevel(i);
           const want = sliceHeight(level, chosen ? state.peel : (t?.layerGap ?? 0));
-          // The floor layer first, each one a beat after the one below it.
-          if (!chosen || reduced || now - peelAt >= level * PEEL_STEP_MS) {
+          // The top layer first, each one a beat after the one above it, so
+          // no layer ever rises through another.
+          if (!chosen || reduced || now - peelAt >= i * PEEL_STEP_MS) {
             const [y, sliding] = toward(mesh.position.y, want, speed);
             mesh.position.y = y;
             if (sliding) moved = true;
@@ -654,8 +988,8 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
           setVeil(mesh, quiet ? 1 : 0, speed);
           const read = chosen && state.layer === layer.id;
           const pointed = hovering?.id === p.id && (!chosen || hovering.layer === layer.id);
-          glow(mesh, layer.colour, read ? 0.16 : pointed ? 0.1 : 0);
-          glow(wallOf(mesh), layer.colour, read ? 0.45 : pointed ? 0.2 : 0);
+          glow(mesh, SLABS[layer.id], read ? 0.16 : pointed ? 0.1 : 0);
+          glow(wallOf(mesh), SLABS[layer.id], read ? 0.45 : pointed ? 0.2 : 0);
         });
         p.anchor.copy(p.group.position);
         p.anchor.y += p.crown * p.group.scale.y + (chosen ? p.meshes[0].position.y - sliceHeight(3, 0) : 0) + 0.4;
@@ -667,6 +1001,25 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         );
       }
 
+      // Pins ride on whatever they mark. An opened district needs none: its
+      // government land is a layer of its own, with the count on its tag.
+      const riders = new Map(
+        (state.selected ? districts : provinces).map((p) => [state.selected ? p.id : p.province, p]),
+      );
+      pinsAt = state.district ? [] : pinned.flatMap((pin) => {
+          if (state.selected && pin.province !== state.selected) return [];
+          const ride = riders.get(state.selected ? pin.id : pin.province);
+          if (!ride) return [];
+          const height =
+            (PLATE_RISE + landHeight(dem, pin.world.x, pin.world.z)) * ride.group.scale.y;
+          return new THREE.Vector3(
+            pin.at.x + ride.group.position.x - ride.centre.x,
+            ride.group.position.y + height,
+            pin.at.z + ride.group.position.z - ride.centre.z,
+          );
+      });
+      pins.show(pinsAt);
+
       if (flight) {
         const t = reduced || flight.ms === 0 ? 1 : Math.min(1, (now - flight.time) / flight.ms);
         const e = easeOut(t);
@@ -674,22 +1027,36 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         controls.target.lerpVectors(flight.targetFrom, flight.targetTo, e);
         if (t === 1) {
           flight = null;
-          opening = false;
+          delete el.dataset.flying;
         }
       }
       camera.updateMatrixWorld();
       nameLayers(chosenPiece);
       applyLabels();
+      for (const { id, point } of seaAt) {
+        const node = seas.current.get(id);
+        if (!node) continue;
+        // Lesotho is land, and high; the rest is lettered on the water.
+        if (id === "lesotho") point.y = lesotho.crown;
+        const s = projectToScreen(point, camera, el.clientWidth, el.clientHeight);
+        node.style.transform = `translate(${s.x}px,${s.y}px) translate(-50%,-50%)`;
+        // Land that has moved would print its neighbours' names over itself.
+        const over = s.x < words.right && s.y < words.bottom;
+        // A name the edge of the screen would cut is left out whole.
+        const half = node.offsetWidth / 2 + 8;
+        const cut = s.x < half || s.x > el.clientWidth - half;
+        const clear = over || cut ? 0 : 1 - Math.min(1, state.depth / 0.12);
+        node.style.opacity = state.selected || s.behind ? "0" : String(clear);
+      }
       if (moved) {
         engine.castShadows();
         engine.wake();
       }
-      // Whether the opening shot landed, was cancelled by a drag, or never
-      // ran, the first frame without a flight settles it.
-      if (!flight && !openingDone) {
+      if (!flight && !openingDone && now >= arrived && !breathing(now)) {
         openingDone = true;
         setSettled(true);
       }
+      if (turned && !flight && keepInFrame(speed)) engine.wake();
       if (!flight) {
         const matched = presetFor(camera.position.clone().sub(controls.target), 4);
         if (useExplorer.getState().cameraPreset !== matched)
@@ -706,14 +1073,28 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       ray.setFromCamera(mouse, camera);
       return firstHit(ray, pickableMeshes(provinces, districts, latest.current.selected));
     };
+    const fingers = new Set<number>();
     const down = (e: PointerEvent) => {
+      fingers.add(e.pointerId);
+      turning = e.button === 0 && fingers.size === 1 && !(e.ctrlKey || e.metaKey || e.shiftKey);
       start = { x: e.clientX, y: e.clientY };
       controls.autoRotate = false;
       setTurning(false);
     };
     const move = (e: PointerEvent) => {
       engine.wake();
-      if (start && !isTap(start, { x: e.clientX, y: e.clientY })) take();
+      if (start && !isTap(start, { x: e.clientX, y: e.clientY })) {
+        // A second finger pinches, and another button slides: both choose a
+        // distance, which is then left alone.
+        const keep = turning && (turned || !held);
+        take();
+        turned = keep;
+        // The land passing under a moving hand is not being pointed at.
+        hovering = null;
+        setHover("");
+        el.style.cursor = "grabbing";
+        return;
+      }
       if (e.pointerType === "touch") return;
       const data = hitAt(e.clientX, e.clientY)?.object.userData;
       hovering = data ? { id: data.id, layer: data.layer } : null;
@@ -723,6 +1104,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     const up = (e: PointerEvent) => {
       const tapped = isTap(start, { x: e.clientX, y: e.clientY });
       start = null;
+      fingers.delete(e.pointerId);
       if (!tapped) return;
       const data = hitAt(e.clientX, e.clientY)?.object.userData;
       if (!data) return;
@@ -733,7 +1115,6 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       }
       if (latest.current.district !== data.id) {
         store.setHidden(new Set());
-        store.setPeel(0.82);
         // A tap on closed ground is a tap on the place, not on the layer
         // that happens to be on top; keep whichever one is being read.
         const layer = latest.current.layer;
@@ -743,9 +1124,10 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       else store.selectLayer(data.province, data.id, data.layer);
       picked.current();
     };
-    const leave = () => {
+    const leave = (e: PointerEvent) => {
       engine.wake();
       start = null;
+      fingers.delete(e.pointerId);
       hovering = null;
       setHover("");
     };
@@ -770,7 +1152,9 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         engine.wake();
       },
       orbitBy: (azimuth, polar) => {
+        const keep = turned || !held;
         take();
+        turned = keep;
         const s = new THREE.Spherical().setFromVector3(offset());
         s.theta += azimuth;
         s.phi = THREE.MathUtils.clamp(s.phi + polar, controls.minPolarAngle, controls.maxPolarAngle);
@@ -793,23 +1177,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
       },
     };
 
-    frame({ ms: SUNRISE_MS });
-    // The opening shot glides in from high over the west and lands on the
-    // framed view. Any drag, zoom or button takes over from it.
-    if (flight && drop) {
-      const shot = flight as { from: THREE.Vector3; to: THREE.Vector3; targetFrom: THREE.Vector3; targetTo: THREE.Vector3 };
-      const away = shot.to
-        .clone()
-        .sub(shot.targetTo)
-        .applyAxisAngle(new THREE.Vector3(0, 1, 0), -0.5)
-        .multiplyScalar(1.35);
-      away.y *= 1.25;
-      shot.from = shot.targetTo.clone().add(away);
-      shot.targetFrom = shot.targetTo.clone();
-      camera.position.copy(shot.from);
-      controls.target.copy(shot.targetTo);
-      opening = true;
-    }
+    frame({ ms: 0 });
     setReady(true);
 
     return () => {
@@ -864,6 +1232,7 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     labels,
     sliceLabels,
     leaders,
+    seas,
     core,
     ready,
     settled,
@@ -884,7 +1253,11 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
     zoom: (factor) => handles.current?.zoom(factor),
     orbitBy: (azimuth, polar) => handles.current?.orbitBy(azimuth, polar),
     reframe: () => handles.current?.frame(),
-    look: (preset) => handles.current?.frame({ direction: presetDirection(preset), ms: 700 }),
+    look: (preset) =>
+      handles.current?.frame({
+        direction: presetDirection(preset, (host.current?.clientWidth ?? PHONE) < PHONE),
+        ms: 700,
+      }),
     pivot: () => handles.current?.pivot() ?? null,
   };
 }

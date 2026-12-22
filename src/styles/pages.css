@@ -1,0 +1,439 @@
+/*
+ * The pages that are read rather than explored: the outline, the receipt
+ * check, and the page for a wrong address. The title is lettered on the
+ * water; everything to read lies on one sheet of paper, edge to edge.
+ */
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: rgb(var(--sea));
+  color: rgb(var(--ink));
+}
+.page > main {
+  flex: 1;
+}
+/* One measure for the title, the sheet and the footer, so on a laptop they
+   all start under the wordmark. */
+.page-head,
+.page-sheet,
+.page > .site-footer {
+  --measure: 86rem;
+  padding-inline: max(var(--gutter), (100% - var(--measure)) / 2);
+}
+.page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2rem 4rem;
+  align-items: end;
+  padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(2rem, 4vw, 3.25rem);
+}
+.page-head > :only-child {
+  grid-column: 1 / -1;
+}
+.page-head h1 {
+  font-family: var(--letter);
+  font-size: var(--t-h1);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.page-head h1 + p {
+  max-width: 34rem;
+  margin-top: 1rem;
+  font-size: var(--t-lead);
+  line-height: 1.45;
+}
+.page-head .panel-actions {
+  margin-top: 1.5rem;
+}
+
+.page-sheet {
+  padding-block: clamp(2rem, 4vw, 3.5rem) clamp(3rem, 6vw, 5rem);
+  background: rgb(var(--paper));
+}
+.page-sheet h2 {
+  font-family: var(--letter);
+  font-size: var(--t-h2);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.page-section + .page-section {
+  margin-top: clamp(2.75rem, 5vw, 4rem);
+}
+/* A link to a section stops it just under the header. */
+.page-section h2 {
+  scroll-margin-top: calc(var(--header) + 1.25rem);
+}
+.page > .site-footer > div {
+  max-width: none;
+}
+
+/* --- Provinces, by outline ------------------------------------------------- */
+.province-shape {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  overflow: visible;
+}
+.province-shape path {
+  fill: currentColor;
+}
+.province-index ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem 1rem;
+}
+.province-index a {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  line-height: 1.2;
+}
+.province-index small {
+  display: block;
+  font-size: var(--t-note);
+}
+.province-index b {
+  text-decoration: underline 2px rgb(var(--ink) / 0.35);
+  text-underline-offset: 0.22em;
+}
+.province-index a:hover b {
+  text-decoration-color: currentColor;
+}
+
+/* --- The outline ------------------------------------------------------------- */
+.outline-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.25rem 2rem;
+  margin-top: 1.25rem;
+}
+.outline-sources dt {
+  font-weight: 700;
+}
+.outline-sources dd {
+  font-size: var(--t-small);
+  line-height: 1.45;
+  color: rgb(var(--muted));
+  overflow-wrap: anywhere;
+}
+.outline-limit {
+  max-width: 44rem;
+  margin-top: 1.75rem;
+}
+.outline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+}
+.outline-head .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* Fixed columns, so a figure sits at the same place in all nine tables. */
+.outline-table {
+  width: 100%;
+  margin-top: 0.75rem;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--t-small);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.outline-table th,
+.outline-table td {
+  padding: 0.75rem 1.5rem 0.75rem 0;
+  vertical-align: top;
+}
+.outline-table thead th {
+  width: 17%;
+  padding-block: 0.4rem;
+  vertical-align: bottom;
+  font-size: var(--t-note);
+  font-weight: 600;
+  color: rgb(var(--muted));
+}
+.outline-table thead th:first-child {
+  width: 20%;
+}
+.outline-table thead th.outline-num {
+  width: 10%;
+}
+.outline-table thead th.outline-ph {
+  width: 16%;
+  padding-left: 1.5rem;
+}
+.outline-table thead th:last-child {
+  width: 27%;
+}
+.outline-table th:last-child,
+.outline-table td:last-child {
+  padding-right: 0;
+}
+.outline-table tr {
+  border-top: 1px solid rgb(var(--rule));
+}
+.outline-table thead tr {
+  border-top: 0;
+}
+.outline-table tbody th {
+  font-size: var(--t-body);
+}
+.outline-table .outline-num {
+  text-align: right;
+}
+.outline-table .outline-ph {
+  padding-left: 1.5rem;
+}
+/* The whole height of the line is the target, without spreading the lines. */
+.outline-table .link,
+.outline-notices .link {
+  display: inline-block;
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
+}
+.outline-notices {
+  display: grid;
+  gap: 0.75rem;
+}
+.outline-notices small {
+  display: block;
+  font-size: var(--t-note);
+  color: rgb(var(--muted));
+}
+.outline-notices small span {
+  white-space: nowrap;
+}
+section > .outline-notices {
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  margin-top: 1.25rem;
+}
+
+/* --- The receipt check --------------------------------------------------------- */
+.verify {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+  grid-template-rows: auto auto 1fr;
+  gap: 2.5rem clamp(2rem, 6vw, 6rem);
+  align-items: start;
+}
+.verify section > * + * {
+  margin-top: 0.75rem;
+}
+.verify section > p {
+  max-width: 62ch;
+}
+.verify-log,
+.verify-limits {
+  grid-column: 2;
+}
+/* Set beside the larger heading, so they share its line. */
+@media (min-width: 1101px) {
+  .verify-log {
+    padding-top: 0.55rem;
+  }
+}
+.page-sheet .verify-log h2,
+.page-sheet .verify-limits h2 {
+  font-size: var(--t-h3);
+}
+.verify-check {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.verify-result {
+  grid-column: 1;
+  grid-row: 3;
+}
+.verify-check form {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+.verify-check .field {
+  width: 100%;
+}
+.verify-check textarea::placeholder {
+  color: rgb(var(--faint));
+}
+.verify-error {
+  color: rgb(var(--critical));
+  font-weight: 600;
+}
+.verify-result h2 {
+  scroll-margin-top: calc(var(--header) + 1.25rem);
+}
+.verify-result li {
+  padding: 1rem 0;
+  border-top: 1px solid rgb(var(--rule));
+}
+.verify-result li:first-child {
+  border-top: 0;
+}
+.verify-result h3 {
+  font-weight: 700;
+}
+.verify-verdict {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+.verify-result table {
+  width: 100%;
+  margin-top: 2rem;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--t-small);
+  font-variant-numeric: tabular-nums;
+}
+.verify-result caption {
+  padding-bottom: 0.5rem;
+  text-align: left;
+  font-size: var(--t-lead);
+  font-weight: 700;
+}
+.verify-result th,
+.verify-result td {
+  padding: 0.6rem 1rem 0.6rem 0;
+  vertical-align: top;
+}
+.verify-result tbody tr {
+  border-top: 1px solid rgb(var(--rule));
+}
+.verify-result th {
+  font-weight: 400;
+  color: rgb(var(--muted));
+}
+.verify-result thead th {
+  font-size: var(--t-note);
+  font-weight: 600;
+  vertical-align: bottom;
+}
+.verify-facts th {
+  width: 38%;
+}
+.verify-result td {
+  overflow-wrap: anywhere;
+}
+.verify-ranking :is(th, td):nth-child(n + 3) {
+  padding-right: 0;
+  text-align: right;
+}
+
+@media (max-width: 1100px) {
+  .page-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .verify {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .verify > section {
+    grid-area: auto;
+  }
+}
+
+/* Narrower than six columns can be read in, each district stands on its own:
+   its name, its figures side by side, then its notices. */
+@media (max-width: 900px) {
+  .outline-table,
+  .outline-table tbody {
+    display: block;
+  }
+  .outline-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .outline-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem 1.25rem;
+    padding: 1rem 0;
+  }
+  .outline-table tbody th,
+  .outline-table tbody td {
+    padding: 0;
+  }
+  .outline-table tbody th,
+  .outline-table .outline-wide {
+    grid-column: 1 / -1;
+  }
+  .outline-table tbody th {
+    font-size: var(--t-lead);
+  }
+  .outline-table .outline-num {
+    text-align: left;
+  }
+  .outline-table .outline-ph {
+    padding-left: 0;
+  }
+  .outline-table td::before {
+    content: attr(data-head);
+    display: block;
+    font-size: var(--t-note);
+    line-height: 1.35;
+    color: rgb(var(--muted));
+  }
+  /* The column head already says this to a screen reader. */
+  @supports (content: "a" / "") {
+    .outline-table td::before {
+      content: attr(data-head) / "";
+    }
+  }
+}
+@media (max-width: 640px) {
+  .province-index ul {
+    gap: 0.25rem 0.5rem;
+  }
+  .province-index a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    padding: 0.5rem 0;
+  }
+  .province-index b {
+    font-size: var(--t-small);
+  }
+  .outline-table tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* --- The parts gallery (/dev/ui) ---------------------------------------------------- */
+.gallery-group > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: 1rem;
+}
+.gallery-group :is(.field, .slider, .rows, .segmented) {
+  width: 22rem;
+  max-width: 100%;
+}
+.gallery-colour {
+  display: grid;
+  gap: 0.3rem;
+  font-size: var(--t-note);
+}
+.gallery-colour i {
+  width: 5.5rem;
+  height: 3rem;
+  border: 1px solid rgb(var(--rule));
+  border-radius: var(--r-control);
+}
+.gallery-icon {
+  font-size: 1.5rem;
+}

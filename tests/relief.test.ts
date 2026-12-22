@@ -10,6 +10,7 @@ import {
   outlineSurface,
   refine,
   reliefNormals,
+  softened,
   UNITS_PER_METRE,
 } from "../src/scene/relief";
 
@@ -131,4 +132,13 @@ test("Lesotho is the gap in the boundary, not a guess", () => {
   // Published extent: 27.0–29.5° E, 30.7–28.6° S.
   assert.ok(Math.min(...lons) > 26.8 && Math.max(...lons) < 29.7);
   assert.ok(Math.min(...lats) > -30.9 && Math.max(...lats) < -28.4);
+});
+
+test("softening takes the needle off a lone high cell and keeps the plain", () => {
+  const metres = new Float32Array(25).fill(100);
+  metres[12] = 1700;
+  const soft = softened({ ...SLOPE, width: 5, height: 5, metres });
+  assert.equal(soft.metres[12], 500);
+  assert.equal(soft.metres[0], 100);
+  assert.equal(soft.metres.reduce((a, b) => a + b), metres.reduce((a, b) => a + b));
 });

@@ -17,6 +17,8 @@ import { STAGE } from "@/design/ramps";
 import { readToken, onThemeChange } from "@/lib/tokens";
 import { setVeilColour } from "./materials";
 import { disposeSubtree } from "./pieces";
+import { softenShadows } from "./shadows";
+import { GROUND_GRID, loadGround, sceneBounds } from "./textures";
 
 /** True when the GPU string names a software rasteriser. */
 export function softwareRenderer(gpu: string): boolean {
@@ -62,10 +64,15 @@ export interface SceneCore {
   wake: () => void;
   /** Redraws the shadows on the next frame; call it when a piece has moved. */
   castShadows: () => void;
+  /** Turns the shadow light on a square of the table, `reach` each way. */
+  lightUpon: (x: number, z: number, reach: number) => void;
   /** The current hover highlight colour, refreshed when the theme flips. */
   accent: () => string;
   dispose: () => void;
 }
+
+/** Half the width of table the shadow light covers: the whole country, apart. */
+export const SHADOW_REACH = 78;
 
 export interface SceneCoreOptions {
   host: HTMLElement;
@@ -102,7 +109,8 @@ export function createSceneCore({
   renderer.setPixelRatio(software ? 1 : Math.min(window.devicePixelRatio, 1.75));
   renderer.setSize(host.clientWidth, host.clientHeight);
   renderer.shadowMap.enabled = !software;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  softenShadows();
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // Keeps the land's own tints and only rolls off the brightest slopes.
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -119,13 +127,15 @@ export function createSceneCore({
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
+  controls.dampingFactor = 0.12;
   controls.minDistance = minDistance;
   controls.maxDistance = maxDistance;
   controls.maxPolarAngle = 1.35;
   controls.minPolarAngle = 0.15;
   controls.enablePan = true;
 
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let disposed = false;
   // Set once the frame loop exists; the first theme is read before it does.
   let themed = () => {};
   const ambient = new THREE.HemisphereLight();
@@ -133,26 +143,45 @@ export function createSceneCore({
   // Light from the upper left, the way maps are shaded, so a ridge reads as
   // a ridge and not as a valley.
   const sun = new THREE.DirectionalLight();
-  sun.position.set(-118, 108, -118);
+  const sunward = new THREE.Vector3(-108, 142, -108);
+  sun.position.copy(sunward);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
-    left: -78,
-    right: 78,
-    top: 78,
-    bottom: -78,
+    left: -SHADOW_REACH,
+    right: SHADOW_REACH,
+    top: SHADOW_REACH,
+    bottom: -SHADOW_REACH,
     near: 20,
     far: 420,
   });
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.08;
-  scene.add(sun);
+  sun.shadow.bias = -0.0012;
+  sun.shadow.normalBias = 0.3;
+  // Wide enough to melt the steps out of a long shadow's edge.
+  sun.shadow.radius = 5;
+  scene.add(sun, sun.target);
   // Turning the camera does not move a shadow, so the depth pass only runs
   // when something on the table has.
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const castShadows = () => {
     renderer.shadowMap.needsUpdate = true;
+  };
+
+  /** Spends the whole shadow map on one part of the table, so that what is
+   *  seen from close by has a shadow as fine as the view. */
+  const lightUpon = (x: number, z: number, reach: number) => {
+    const frustum = sun.shadow.camera;
+    if (frustum.right === reach && sun.target.position.x === x && sun.target.position.z === z)
+      return;
+    sun.target.position.set(x, 0, z);
+    sun.position.copy(sun.target.position).add(sunward);
+    Object.assign(frustum, { left: -reach, right: reach, top: reach, bottom: -reach });
+    frustum.updateProjectionMatrix();
+    const closer = SHADOW_REACH / reach;
+    sun.shadow.normalBias = 0.3 / closer;
+    sun.shadow.radius = Math.min(9, 5 * Math.sqrt(closer));
+    castShadows();
   };
 
   const shade = new THREE.ShadowMaterial();
@@ -162,9 +191,41 @@ export function createSceneCore({
   floor.receiveShadow = true;
   scene.add(floor);
 
-  let accent = readToken("--clay");
+  // The printed chart under everything. It arrives after the land and fades
+  // in, so its colours never flash from one theme to the other.
+  const chart = sceneBounds(GROUND_GRID);
+  const sheet = new THREE.Mesh(
+    new THREE.PlaneGeometry(chart.xEast - chart.xWest, chart.zSouth - chart.zNorth),
+    new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      toneMapped: false,
+      visible: false,
+    }),
+  );
+  sheet.rotation.x = -Math.PI / 2;
+  sheet.position.set((chart.xWest + chart.xEast) / 2, -0.03, (chart.zNorth + chart.zSouth) / 2);
+  sheet.renderOrder = -1;
+  scene.add(sheet);
+  let wanted = "";
+  const layChart = (theme: "light" | "dark") => {
+    wanted = theme;
+    sheet.material.visible = false;
+    void loadGround(theme).then((texture) => {
+      if (!texture || disposed || wanted !== theme) return texture?.dispose();
+      sheet.material.map?.dispose();
+      sheet.material.map = texture;
+      sheet.material.opacity = reduced ? 1 : 0;
+      sheet.material.visible = true;
+      sheet.material.needsUpdate = true;
+      themed();
+    });
+  };
+
+  let accent = readToken("--accent");
   const stopTheme = onThemeChange((theme) => {
-    accent = readToken("--clay");
+    accent = readToken("--accent");
     const light = STAGE[theme];
     ambient.color.set(light.sky);
     ambient.groundColor.set(light.ground);
@@ -174,6 +235,7 @@ export function createSceneCore({
     shade.color.set(light.shadow);
     shade.opacity = light.shadowOpacity;
     setVeilColour(light.veil);
+    layChart(theme);
     renderer.shadowMap.needsUpdate = true;
     themed();
   });
@@ -213,8 +275,6 @@ export function createSceneCore({
 
   themed = wake;
 
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-
   const tick = () => {
     frameHandle = 0;
     const now = performance.now();
@@ -222,6 +282,14 @@ export function createSceneCore({
     const delta = Math.min((now - previous) / 1000, 0.08);
     previous = now;
     onFrame(reduced ? 1 : Math.min(1, delta * 7));
+    if (sheet.material.visible) {
+      // Close to, the chart is magnified past what it knows, so it pales.
+      const near = THREE.MathUtils.smoothstep(controls.getDistance(), 45, 110);
+      const want = 0.3 + 0.7 * near;
+      const step = reduced ? 1 : delta * 2.5;
+      const opacity = sheet.material.opacity;
+      sheet.material.opacity += Math.min(step, Math.max(-step, want - opacity));
+    }
     controls.update();
     renderer.render(scene, camera);
     if (now <= activeUntil || controls.autoRotate) requestFrame();
@@ -265,9 +333,12 @@ export function createSceneCore({
     sun,
     wake,
     castShadows,
+    lightUpon,
     accent: () => accent,
     dispose: () => {
+      disposed = true;
       stopTheme();
+      sheet.material.map?.dispose();
       stopFrames();
       resize.disconnect();
       controls.removeEventListener("change", wake);

@@ -92,9 +92,7 @@ export function rankBy(
   const own = districtStats(id);
   const mine = own ? read(own) : null;
   if (mine === null) return null;
-  const values = Object.values(DISTRICTS)
-    .map(read)
-    .filter((v): v is number => v !== null);
+  const values = everyValue(read);
   const greater = values.filter((v) => v > mine).length;
   const below = values.filter((v) => v < mine).length;
   return { position: greater + 1, of: values.length, above: below };
@@ -105,11 +103,16 @@ export const readPh = (d: Raw) => finite(d.soilPh?.mean);
 export const readClay = (d: Raw) => finite(d.soilClay?.meanPercent);
 export const readElevation = (d: Raw) => finite(d.elevation?.mean);
 
-/** The lowest and highest value any district reports, for drawing a scale. */
-export function spread(read: (d: Raw) => number | null): [number, number] | null {
-  const values = Object.values(DISTRICTS)
+/** What every district that has the measure reports. */
+export function everyValue(read: (d: Raw) => number | null): number[] {
+  return Object.values(DISTRICTS)
     .map(read)
     .filter((v): v is number => v !== null);
+}
+
+/** The lowest and highest value any district reports, for drawing a scale. */
+export function spread(read: (d: Raw) => number | null): [number, number] | null {
+  const values = everyValue(read);
   if (!values.length) return null;
   return [Math.min(...values), Math.max(...values)];
 }
@@ -125,6 +128,34 @@ export function phBand(ph: number): string {
   if (ph <= 7.5) return "near neutral";
   if (ph <= 8.5) return "moderately alkaline";
   return "strongly alkaline";
+}
+
+/** The land-cover classes the model's surface is painted with, in one place. */
+export const LAND_KEY = ["10", "20", "30", "40", "50", "60"].map((code) => ({
+  code,
+  name: LEGEND[code],
+  colour: LAND_TINTS[code],
+}));
+
+/**
+ * One layer of one district in a few words, to stand beside its name on the
+ * model. The panel carries the same figure with its source and date.
+ */
+export function layerFact(id: string, layer: "land" | "soil" | "climate"): string | null {
+  const stats = districtStats(id);
+  if (!stats) return null;
+  if (layer === "land") {
+    const top = landCover(id).filter((c) => c.code !== "other").slice(0, 2);
+    return top.length
+      ? top.map((c) => `${Math.round(c.share * 100)}% ${c.name.toLowerCase()}`).join(", ")
+      : null;
+  }
+  if (layer === "soil") {
+    const ph = readPh(stats);
+    return ph === null ? null : `pH ${ph.toFixed(1)}, ${phBand(ph)}`;
+  }
+  const rain = readRain(stats);
+  return rain === null ? null : `${Math.round(rain)} mm of rain a year`;
 }
 
 /** "Wetter than 38 of the other 51 districts" — or null when it cannot be said. */

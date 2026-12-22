@@ -39,7 +39,7 @@ origin/main `404d91f`):
 | P01 feed safety | none — new slice | next: `src/lib/source.ts`, `src/lib/types.ts` |
 | P11 store/URL wiring | M1.2 (codecs) done; integration open | `LandLocator.tsx` |
 | P15 budgets + initial-load resilience | M0.3–M0.5, QC1 done; initial-imagery debt open | `e2e/land.spec.ts`, Land view |
-| P16 terrain/scene | M1.3, M1.4, M2.1 landed; M1.5–M1.7 open | scene set |
+| P16 terrain/scene | M1 and M2.1 landed | scene set |
 | P04/P06/P13 notices + cadastral | M2.5 owns files | unclaimed |
 | P19 soil honesty | M2.2 data done; UI wiring open | inspect cards |
 | P26 verifier trust | M5.0–M5.5 done; log binding open | `/verify` |
@@ -185,7 +185,7 @@ order; M2.3 and M2.4 also wait on M2.1's `pieces.ts` edits.
 | Phase | State |
 |---|---|
 | M0, M1.1–M1.3 | committed |
-| M1.4–M1.7, M2 except M2.2, M3, M4 | open |
+| M2.3, M2.4 (layers panel, lenses), M2.5, M3, M4 | open |
 | M2.2 | committed |
 | M5.0–M5.2 | committed (`b48b3be`) |
 | M5.3 | committed |
@@ -989,3 +989,57 @@ The scene moved out of `ModelView.tsx` (1562 lines) into
 when split, shared borders split in the same places, every vertex stands
 at the height of the ground under it, the framing fits and touches the
 free area at every angle and shape of screen).
+
+## Landed 22 Dec 2026 — M1.5, M1.7: one design, and a model on a chart
+
+The app is redrawn as one thing: a raised map on a table, with the sea as the
+page and white paper plates for what is written about it.
+
+**The model**
+
+- It stands on a chart of the sea floor and the neighbouring countries
+  (`scripts/data/bake-ground.mjs`: Mapzen Terrain Tiles, borders Natural Earth
+  1:50m), in a light and a dark tint. The Land view lies in the same chart.
+- The land's colours are shaded from heights on a grid of about 0.6 km
+  (`bake-skin.mjs`), warm where the sun falls and cool behind. The skin grew
+  from 160 kB to 511 kB for it.
+- Names are lettered across the land at a size that follows its area. They
+  dodge pins and each other, and stand aside while the camera flies.
+- Turning the land keeps all of it in the frame. A layer never passes through
+  the one above it as a district opens.
+- Heights are drawn 17 times taller than life, down from 22, on a smoothed
+  grid: ridges read as ridges and not as spikes.
+- An opened province is framed clear of the title and the key, at rest and
+  from any side. It is measured by the land's own outline (`reachOf`).
+- Shadows are soft, short, and sharpest on the province that is open.
+
+**The shell (M1.5)**
+
+- One header, one title, one dock, one panel. Model, Land and Compare are
+  three ways to look at the same choice, which is kept between them.
+- From 901 px the panel stands at the side; below that it is a sheet.
+- `LandScene.tsx`, the second 3D scene, is gone (that part of M2.4).
+
+**Poster and failure (M1.7)**
+
+- `npm run poster` photographs the model in the pose it opens in. The page
+  shows that until the live model is dressed, then changes over in place.
+- On arrival the provinces part a little and close, once, which shows what the
+  slider does. Nothing moves under reduced motion.
+- Without WebGL the photograph stays, with the outline and the terrain map
+  offered beside it.
+
+**The other pages**
+
+- Compare states its finding as the title and shares its colours between the
+  map and the bars. The guide, the outline, verify and search are rebuilt on
+  the same tokens. The film is still rendered with the earlier model.
+
+**Known gaps**
+
+- Satellite and aerial tiles, and the climate request, were not reachable where
+  this was built, so the Land view was checked over its land cover fallback.
+- Checked in software rendering only: no real phone, graphics card or screen
+  reader yet.
+- At 360 px wide the Land view shows about a third of the screen as map while
+  a sheet is open.

@@ -1,5 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { expectNoSideScroll } from "./helpers/explorer";
 import { findLiveMap, waitForVectorFeatures } from "./helpers/map";
+import { expectNoOverlap } from "./helpers/overlap";
 
 /**
  * The Land view must actually draw its vector layers.
@@ -14,6 +16,7 @@ import { findLiveMap, waitForVectorFeatures } from "./helpers/map";
 test("every vector source in the Land view parses", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
+  // The retired name of this view, as old links carry it.
   await page.goto("/?view=atlas");
   await page
     .locator(".terrain-canvas canvas")
@@ -35,18 +38,20 @@ test("every vector source in the Land view parses", async ({ page }) => {
 test("the district fills render inside a chosen province", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/?view=atlas&at=province:LP");
+  await page.goto("/?view=land&at=province:LP");
   await page
     .locator(".terrain-canvas canvas")
     .waitFor({ state: "visible", timeout: 30_000 });
   expect(await findLiveMap(page)).toBe(true);
   await waitForVectorFeatures(page, ["provinces", "districts"]);
 
+  // Framed on the province: closer than the country, and no longer moving.
   await page.waitForFunction(() => {
     const map = (window as unknown as { __liveMap?: unknown }).__liveMap as {
       getZoom: () => number;
+      isMoving: () => boolean;
     };
-    return map.getZoom() > 7.5;
+    return map.getZoom() > 5.5 && !map.isMoving();
   });
 
   const rendered = await page.evaluate(() => {
@@ -70,33 +75,15 @@ test("the district fills render inside a chosen province", async ({ page }) => {
 });
 
 /**
- * M0.5 · Land-view behaviour inventory.
- *
- * Pins what the Land view does today, before M3 changes it: which floating
- * controls exist on a phone, what a tap does at country scale versus inside a
- * province, and how a failed basemap tile presents itself. This is M3's
- * acceptance surface — M3.3 may change the control set, and this spec must be
- * updated in the same diff that does.
- *
- * Measured against the build of 15 September 2026. One behaviour is recorded
- * as a defect rather than pinned; see the note above the last test.
+ * Land-view behaviour: the controls a phone gets, what a tap does in each of
+ * its two modes, and how a failed basemap tile presents itself.
  */
-
-/** The floating controls over the stage, in the order the CSS stacks them. */
-const PHONE_CONTROLS = [
-  ".terrain-navigation",
-  ".map-inspection-toggle",
-  ".terrain-detail-status",
-  ".terrain-layers-toggle",
-  ".terrain-aerial-toggle",
-  ".terrain-readout",
-];
 
 /**
  * The at= selection kind, decoded. The address bar percent-encodes the colon,
  * so matching the raw URL string would be a test of encoding, not behaviour.
  */
-async function atKind(page: import("@playwright/test").Page) {
+async function atKind(page: Page) {
   return page.evaluate(
     () =>
       new URLSearchParams(window.location.search).get("at")?.split(":")[0] ??
@@ -104,13 +91,20 @@ async function atKind(page: import("@playwright/test").Page) {
   );
 }
 
+/** The map once its boundaries are in and its controls answer. */
+async function openLand(page: Page, path: string) {
+  await page.goto(path);
+  await page.locator(".terrain-canvas canvas").waitFor({ state: "visible", timeout: 30_000 });
+  await expect(page.getByRole("button", { name: "Reset regional view" })).toBeEnabled({
+    timeout: 60_000,
+  });
+  expect(await findLiveMap(page)).toBe(true);
+}
+
 test("the Land view exposes its controls on a phone", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/?view=atlas&at=province:LP");
-  await page
-    .locator(".terrain-canvas canvas")
-    .waitFor({ state: "visible", timeout: 30_000 });
+  await openLand(page, "/?view=land&at=province:LP");
 
   // Named controls a person can actually operate.
   for (const name of [
@@ -119,72 +113,99 @@ test("the Land view exposes its controls on a phone", async ({ page }) => {
     "Rotate left",
     "Rotate right",
     "Reset regional view",
-  ]) {
-    await expect(page.getByRole("button", { name })).toBeVisible();
-  }
+    "Map layers",
+  ])
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
   // The 2D/3D switch is labelled by its own text, not an aria-label.
-  await expect(
-    page.getByRole("button", { name: "2D", exact: true }),
-  ).toBeVisible();
-  await expect(page.getByRole("button", { name: /Map layers/ })).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /Aerial close-up/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "2D", exact: true })).toBeVisible();
+  const taps = page.getByRole("group", { name: "What a tap on the land does" });
+  await expect(taps.getByRole("button", { name: "Read a spot" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator(".terrain-detail-status")).toBeVisible();
+  await expect(page.locator(".map-margin")).toContainText("Pins mark districts, not farms.");
 
-  // Every control in the inventory is on screen at this size.
-  for (const selector of PHONE_CONTROLS) {
-    await expect(page.locator(selector).first()).toBeVisible();
-  }
+  // The aerial photographs are a layer, with the rest of the layers.
+  await page.getByRole("button", { name: "Map layers", exact: true }).click();
+  const layers = page.getByRole("complementary", { name: "Map layers" });
+  await expect(layers.getByRole("button", { name: "Aerial close-up" })).toBeVisible();
+  await expect(layers).toContainText("Copernicus Sentinel, 2016–17");
+  await page.keyboard.press("Escape");
+  await expect(layers).toHaveCount(0);
 });
 
-test("country-scale tap inspects a point, not a district", async ({ page }) => {
-  test.setTimeout(180_000);
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/?view=atlas");
-  await page
-    .locator(".terrain-canvas canvas")
-    .waitFor({ state: "visible", timeout: 30_000 });
-  expect(await findLiveMap(page)).toBe(true);
-  await waitForVectorFeatures(page, ["provinces"]);
+for (const [width, height] of [
+  [360, 740],
+  [390, 844],
+  [768, 1024],
+  [1024, 768],
+  [1440, 900],
+])
+  test(`land chrome stays apart at ${width}x${height}`, async ({ page }) => {
+    test.setTimeout(180_000);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width, height });
+    for (const path of [
+      "/?view=land",
+      "/?view=land&at=district:LP:vhembe-district",
+      "/?view=land&at=notice:california-27",
+    ])
+      await test.step(path, async () => {
+        await openLand(page, path);
+        await expectNoOverlap(page, "[data-chrome]");
+        await expectNoSideScroll(page);
+        if (width <= 390)
+          expect(await page.locator("[data-overlay]:visible").count()).toBeLessThanOrEqual(5);
+      });
+  });
 
-  // Inspect mode is on by default. Tap a point where the canvas is the
-  // topmost element and a province fill sits under it — the province label
-  // pins are buttons over the map and would swallow a centre tap.
-  const target = await page.evaluate(() => {
+/**
+ * A spot where the canvas is the topmost element and `layer` lies under it.
+ * Names and pins are buttons over the map and would swallow a centre tap.
+ */
+async function bareLand(page: Page, layer: string) {
+  // Asked until there is an answer: the map may still be on its way there.
+  const found = await page.waitForFunction((id) => {
     const map = (window as unknown as { __liveMap: unknown }).__liveMap as {
       queryRenderedFeatures: (
         point: [number, number],
         options: { layers: string[] },
-      ) => unknown[];
+      ) => { properties: { id?: string } }[];
+      isMoving: () => boolean;
     };
-    for (let x = 200; x < 1240; x += 80) {
-      for (let y = 150; y < 800; y += 60) {
+    if (map.isMoving()) return null;
+    const canvas = document.querySelector(".terrain-canvas canvas")!.getBoundingClientRect();
+    for (let x = 440; x < innerWidth - 80; x += 40) {
+      for (let y = 120; y < innerHeight - 120; y += 40) {
         if (document.elementFromPoint(x, y)?.tagName !== "CANVAS") continue;
-        if (
-          map.queryRenderedFeatures([x, y], { layers: ["province-fill"] })
-            .length
-        )
-          return { x, y };
+        const [hit] = map.queryRenderedFeatures([x - canvas.left, y - canvas.top], {
+          layers: [id],
+        });
+        if (hit) return { x, y, id: hit.properties.id };
       }
     }
     return null;
-  });
-  expect(target, "no bare canvas over a province").not.toBeNull();
+  }, layer);
+  return (await found.jsonValue())!;
+}
 
-  const box = await page
-    .locator(".terrain-canvas canvas")
-    .first()
-    .boundingBox();
-  await page.mouse.click(
-    (box?.x ?? 0) + (target?.x ?? 0),
-    (box?.y ?? 0) + (target?.y ?? 0),
-  );
+test("country-scale tap inspects a point, not a district", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLand(page, "/?view=land");
+  await waitForVectorFeatures(page, ["provinces"]);
+
+  // Reading a spot is what a tap does until told otherwise.
+  const target = await bareLand(page, "province-fill");
+  await page.mouse.click(target.x, target.y);
 
   // The point dossier opens, and the tap is the selection: the link carries
   // the point so the same spot reopens for whoever it is sent to.
   await expect(page.locator(".map-selection-chip")).toContainText(
     "Selected point",
   );
+  await expect(page.getByRole("complementary", { name: /^This spot/ })).toBeVisible();
   await expect
     .poll(() => atKind(page), { timeout: 10_000 })
     .toBe("point");
@@ -199,54 +220,15 @@ test("country-scale tap inspects a point, not a district", async ({ page }) => {
 test("a district tap inside a province selects the district", async ({ page }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/?view=atlas&at=province:LP");
-  await page
-    .locator(".terrain-canvas canvas")
-    .waitFor({ state: "visible", timeout: 30_000 });
-  expect(await findLiveMap(page)).toBe(true);
+  await openLand(page, "/?view=land&at=province:LP");
   await waitForVectorFeatures(page, ["provinces", "districts"]);
 
-  // Leave inspect mode so a tap on a district fill selects it.
-  await page.getByRole("button", { name: /Click to inspect/ }).click();
-  await page.waitForFunction(() => {
-    const map = (window as unknown as { __liveMap?: unknown }).__liveMap as {
-      getZoom: () => number;
-    };
-    return map.getZoom() > 7.5;
-  });
+  await page.getByRole("button", { name: "Choose a district" }).click();
 
-  const target = await page.evaluate(() => {
-    const map = (window as unknown as { __liveMap: unknown }).__liveMap as {
-      queryRenderedFeatures: (
-        box: [[number, number], [number, number]],
-        options: { layers: string[] },
-      ) => unknown[];
-      project: (lngLat: [number, number]) => { x: number; y: number };
-      getCenter: () => { lng: number; lat: number };
-    };
-    const features = map.queryRenderedFeatures(
-      [
-        [200, 150],
-        [1200, 750],
-      ],
-      { layers: ["district-fill"] },
-    );
-    if (!features.length) return null;
-    const point = map.project([map.getCenter().lng, map.getCenter().lat]);
-    return { x: point.x, y: point.y };
-  });
-  expect(target, "no district fill under the viewport").not.toBeNull();
+  const target = await bareLand(page, "district-fill");
+  await page.mouse.click(target.x, target.y);
 
-  const box = await page
-    .locator(".terrain-canvas canvas")
-    .first()
-    .boundingBox();
-  await page.mouse.click(
-    (box?.x ?? 0) + (target?.x ?? 0),
-    (box?.y ?? 0) + (target?.y ?? 0),
-  );
-
-  await expect.poll(() => atKind(page)).toBe("district");
+  await expect(page).toHaveURL(new RegExp(`at=district%3ALP%3A${target.id}`));
   await expect(page.locator(".map-selection-chip")).toContainText(
     "Region selected",
   );
@@ -257,11 +239,7 @@ test("a basemap that fails mid-session says so and keeps the land", async ({
 }) => {
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/?view=atlas");
-  await page
-    .locator(".terrain-canvas canvas")
-    .waitFor({ state: "visible", timeout: 30_000 });
-  expect(await findLiveMap(page)).toBe(true);
+  await openLand(page, "/?view=land");
   await waitForVectorFeatures(page, ["provinces"]);
 
   // Let the first load finish, then take the imagery away and move somewhere
@@ -299,7 +277,7 @@ test("imagery that fails from the first request still leaves a usable map", asyn
   // Blocked before the first request: the case that used to deadlock the view.
   await page.route("**/s2cloudless_3857/**", (route) => route.abort());
   await page.route("**/terrain_3857/**", (route) => route.abort());
-  await page.goto("/?view=atlas");
+  await page.goto("/?view=land");
   await page
     .locator(".terrain-canvas canvas")
     .waitFor({ state: "visible", timeout: 30_000 });

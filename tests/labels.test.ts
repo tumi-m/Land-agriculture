@@ -78,15 +78,15 @@ test("the cap holds and the overflow becomes dots, losing nobody", () => {
     box(`d${i}`, 200, 300 + i * 100, i),
   );
   const { shown, dotted } = placeLabels(boxes, labelCap(390));
-  assert.equal(shown.length, 10);
-  assert.equal(dotted.length, 42);
+  assert.equal(shown.length, 12);
+  assert.equal(dotted.length, 40);
   // Every label is accounted for exactly once: a dropped id would be a
   // district that silently cannot be tapped.
   assert.deepEqual([...shown, ...dotted].sort(), boxes.map((b) => b.id).sort());
 });
 
 test("a wider stage carries more labels", () => {
-  assert.equal(labelCap(390), 10);
+  assert.equal(labelCap(390), 12);
   assert.equal(labelCap(1440), 20);
 });
 
