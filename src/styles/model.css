@@ -464,6 +464,22 @@
     display: none;
   }
 }
+/* On a laptop the four layer names need the height the source note takes. It
+   gives up its little map; with less width too, it leaves the sources to the
+   card, which has them for each layer. */
+@media (max-height: 720px) and (min-width: 901px) {
+  .anatomy-stage[data-level="district"] .stage-key {
+    width: 20rem;
+  }
+  .anatomy-stage[data-level="district"] .stage-key .locator {
+    display: none;
+  }
+}
+@media (max-height: 720px) and (max-width: 1160px) {
+  .anatomy-stage[data-level="district"].has-panel .stage-key {
+    display: none;
+  }
+}
 .anatomy-stage[data-level="district"].has-panel .stage-say {
   display: none;
 }

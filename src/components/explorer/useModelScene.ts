@@ -917,13 +917,19 @@ export function useModelScene(focus: ModelFocus, onPick: () => void): ModelScene
         const width = sliceLabels.current.get(entry.id)?.offsetWidth ?? 0;
         return Math.max(insets.left + 12, entry.x - 44 - width);
       });
-      // A column that reaches the title starts under it, and one that reaches
-      // the source note stops above it.
-      const left = Math.min(...lefts);
+      // A name that reaches the title starts under it, and one that reaches
+      // the source note stops above it. The others are free to pass.
+      const last = entries.length - 1;
       const ys = spacedLabels(
         entries.map((e) => e.y - gap / 2),
-        left < words.right - 28 ? words.bottom : insets.top + 12,
-        Math.min(h - insets.bottom, left < key.right ? key.top : Infinity) - gap,
+        Math.max(
+          insets.top + 12,
+          ...lefts.map((left, i) => (left < words.right - 28 ? words.bottom - i * gap : 0)),
+        ),
+        Math.min(
+          h - insets.bottom,
+          ...lefts.map((left, i) => (left < key.right ? key.top + (last - i) * gap : Infinity)),
+        ) - gap,
         gap,
       );
       entries.forEach((entry, i) => {

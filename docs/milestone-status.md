@@ -1138,3 +1138,9 @@ page and white paper plates for what is written about it.
   has its own share picture. **Print** gives at most two sheets of A4.
 - Fixed: a link to a farm on the map lost the farm off the top of the screen
   once the heights loaded, and "Centre" kept the last place's height after a move.
+
+**Laptop windows**
+
+- An opened district's layer names each stand level with their own layer. In a
+  window about 650 px tall they used to be pushed together, with their lines
+  running under the source note.
