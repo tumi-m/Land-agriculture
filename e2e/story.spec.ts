@@ -14,6 +14,9 @@ test("a story walks the land to its end, on a phone", async ({ page }) => {
   await page.getByRole("button", { name: /What the rain decides/ }).click();
 
   const places = ["South Africa", "King Cetshwayo", "King Cetshwayo", "Fezile Dabi", "ZF Mgcawu", "Namakwa", "South Africa"];
+  // Measured once the sheet has finished rising.
+  await expect(page.locator(".story")).toBeVisible();
+  await page.locator(".story").evaluate((sheet) => Promise.all(sheet.getAnimations().map((a) => a.finished)));
   const spot = await next(page).boundingBox();
   for (const [i, name] of places.entries()) {
     await expect(panel(page)).toContainText(`Stop ${i + 1} of ${places.length}`);

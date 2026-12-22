@@ -185,7 +185,7 @@ order; M2.3 and M2.4 also wait on M2.1's `pieces.ts` edits.
 | Phase | State |
 |---|---|
 | M0, M1.1–M1.3 | committed |
-| M2.3, M2.4 (layers panel, lenses), M2.5 (cadastral match), M3.1–M3.4, M4.2–M4.5 | open |
+| M2.3, M2.4 (layers panel, lenses), M2.5 (cadastral match), M3.1–M3.4, M4.2, M4.3, M4.5 | open |
 | M4.1 | landed 22 Dec 2026 |
 | M4.4 | landed 22 Dec 2026 |
 | M3.5 | landed 22 Dec 2026 |
