@@ -1115,3 +1115,11 @@ page and white paper plates for what is written about it.
 - It says that every advert has closed, and when the last one did.
 - Shorter pins with joined shadows, wider margins, a higher closing view.
 
+**Compare and names**
+
+- Compare draws and names Eswatini. It used to look like a bay.
+- A province's name stays over its own land, or takes its short form on a
+  phone. The state land plate has its own colour, so the layer key can be read.
+- The straight step south of Lesotho is the escarpment, not a seam: the drop
+  drifts from 28.3 to 28.0 degrees east and is the same at every tile zoom.
+
