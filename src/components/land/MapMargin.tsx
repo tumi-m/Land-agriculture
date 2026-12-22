@@ -83,16 +83,21 @@ export default function MapMargin({
       }));
     };
     const height = () => {
-      const seen = heightAt(instance, instance.getCenter());
+      // Nothing yet is not the same as no height, nor as the last place's.
+      const seen =
+        heightAt(instance, instance.getCenter()) ??
+        (instance.getSource("elevation") && !instance.isSourceLoaded("elevation") ? undefined : null);
       setNow((was) => was && { ...was, elevation: seen });
     };
     scale();
     instance.on("zoom", scale);
     instance.on("moveend", scale);
+    instance.on("moveend", height);
     const unwatch = watchHeights(instance, height);
     return () => {
       instance.off("zoom", scale);
       instance.off("moveend", scale);
+      instance.off("moveend", height);
       unwatch();
     };
   }, [map, loaded, flat]);

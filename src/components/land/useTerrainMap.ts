@@ -420,6 +420,33 @@ export function useTerrainMap(
     placed.current = true;
   }, [loaded, province, district, notice, frame]);
 
+  // MapLibre moves the camera as if the ground were where it last stood, and
+  // at first that is sea level. The heights load after that, and the land
+  // rises out from under the camera: a farm at 600 m slid off the top of the
+  // screen. Aiming at the ground itself puts the place back where it was
+  // framed. A reader who has moved the map since keeps their own view.
+  useEffect(() => {
+    const instance = map.current;
+    if (!loaded || !instance || flat) return;
+    let aiming = false;
+    const aim = () => {
+      if (aiming || !framed.current || instance.isMoving() || !instance.getTerrain()) return;
+      const ground = drawnHeight(instance, instance.getCenter());
+      if (ground === null || Math.abs(ground - instance.getCenterElevation()) < 1) return;
+      // Aiming is a move too, and says so when it ends.
+      aiming = true;
+      instance.setCenterElevation(ground);
+      aiming = false;
+    };
+    aim();
+    const stop = watchHeights(instance, aim);
+    instance.on("moveend", aim);
+    return () => {
+      stop();
+      instance.off("moveend", aim);
+    };
+  }, [loaded, flat]);
+
   // The chosen spot's height and slope, however it was chosen. The map goes
   // idle after every redraw, so only a changed answer is passed on.
   useEffect(() => {

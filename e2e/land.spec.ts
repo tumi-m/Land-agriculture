@@ -358,3 +358,19 @@ test("imagery that fails from the first request still leaves a usable map", asyn
  * Still open, and owned by M3: the model-to-land hand-off, and moving the
  * InfrastructureOverlay layers into the registry.
  */
+
+for (const { width, height } of [
+  { width: 1440, height: 900 },
+  { width: 390, height: 844 },
+])
+  test(`a link to a farm keeps it in view once the heights load, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/?at=notice:california-27&view=land");
+    const pin = page.locator(".maplibregl-marker", { hasText: "California" });
+    const y = async () => (await pin.boundingBox())?.y ?? 0;
+    await expect(pin).toBeVisible();
+    const framed = await y();
+    // The land rises as its heights arrive, and used to carry the farm off the top.
+    await page.waitForTimeout(9000);
+    expect(Math.abs((await y()) - framed)).toBeLessThan(height * 0.05);
+  });
