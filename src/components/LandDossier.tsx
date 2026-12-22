@@ -19,6 +19,7 @@ import Panel from "@/components/ui/Panel";
 import { Segmented } from "@/components/ui/Segmented";
 import { SourceNote } from "@/components/ui/SourceNote";
 import FarmBudget from "./FarmBudget";
+import { SoilAndCover, WaterAndPower } from "./land/SpotGround";
 
 type Tab = "overview" | "climate" | "budget";
 const TABS: { id: Tab; label: string }[] = [
@@ -87,12 +88,14 @@ export default function LandDossier({
                 elevation={point.elevation}
                 ground={ground?.at.join() === point.coordinates.join() ? ground : null}
               />
+              <SoilAndCover at={point.coordinates} />
+              <WaterAndPower at={point.coordinates} />
               <ClimateProfile key={point.coordinates.join()} point={point} />
             </>
           ) : (
             <p className="care">
-              This farm’s position is not known, so it has no climate figures. Tap the land to read
-              the climate of a spot.
+              This farm’s position is not known, so it has no soil, water or climate figures.
+              Tap the land to read a spot.
             </p>
           )}
           <SoilStillNeeded />

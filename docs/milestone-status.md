@@ -188,7 +188,7 @@ order; M2.3 and M2.4 also wait on M2.1's `pieces.ts` edits.
 | M2.3, M2.4 (layers panel, lenses), M2.5 (cadastral match), M3.1–M3.4, M4.2–M4.5 | open |
 | M4.1 | landed 22 Dec 2026 |
 | M3.5 | landed 22 Dec 2026 |
-| M3.6 | height, slope and facing landed 22 Dec 2026; the rest open |
+| M3.6 | height, slope, facing, soil, cover and distance to water and power landed 22 Dec 2026; frost and heat months open |
 | M2.2 | committed |
 | M5.0–M5.2 | committed (`b48b3be`) |
 | M5.3 | committed |
@@ -1151,3 +1151,16 @@ page and white paper plates for what is written about it.
   sections. What it says is still written out, under "Read what it says".
 - "Watch the film" on the first screen of the model plays it in place, and
   leads on to the four questions. Nothing but the poster loads before that.
+
+## Landed 22 Dec 2026 — soil, cover and water at a spot (more of M3.6)
+
+- A tapped spot now says its main land cover, soil pH and clay, read from the
+  grids the model is painted with. Labelled a regional estimate from a model,
+  not a soil test. `npm run data:all` cuts them into 12 kB tiles, one a tap.
+- It also says how far, and which way, the nearest mapped river, dam and main
+  power line lie. `src/lib/nearest.ts` widens its search until nothing nearer
+  could be missed, and says "none mapped within 24 km" only when it looked.
+  A source that does not answer is said to be silent, never to be empty.
+- Not checked against the live water and power services, which could not be
+  reached while this was built; tested on stand-in replies of the same shape.
+- Open in M3.6: frost and heat months, which need more from NASA POWER.

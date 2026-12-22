@@ -50,6 +50,20 @@
         "public/data/layers/hillshade.json"
       ]
     },
+    "bake-spots": {
+      "description": "Land cover and soil in small tiles to public/data/spots/",
+      "command": ["node", "scripts/data/bake-spots.mjs"],
+      "inputs": [
+        "scripts/data/bake-spots.mjs",
+        "public/data/layers/landcover.values.png",
+        "public/data/layers/landcover.json",
+        "public/data/layers/soil-ph.values.png",
+        "public/data/layers/soil-ph.json",
+        "public/data/layers/soil-clay.values.png",
+        "public/data/layers/soil-clay.json"
+      ],
+      "outputs": ["public/data/spots/8-3.bin"]
+    },
     "bake-skin": {
       "description": "Natural-tint land surface to public/data/layers/skin.webp",
       "command": ["node", "scripts/data/bake-skin.mjs"],
@@ -115,6 +129,7 @@
   "edges": [
     { "from": "build-dem", "to": "bake-rasters" },
     { "from": "bake-rasters", "to": "bake-skin" },
+    { "from": "bake-rasters", "to": "bake-spots" },
     { "from": "build-topo", "to": "district-stats" },
     { "from": "bake-rasters", "to": "district-stats" }
   ]

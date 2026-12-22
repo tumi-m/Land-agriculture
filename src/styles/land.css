@@ -356,6 +356,22 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.land-facts dd small {
+  display: block;
+  font-size: var(--t-note);
+  font-weight: 400;
+}
+.spot-cover {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.spot-cover i {
+  flex: none;
+  width: 22px;
+  height: 14px;
+  border-radius: 2px;
+}
 .land-link {
   display: inline-flex;
   align-items: center;
