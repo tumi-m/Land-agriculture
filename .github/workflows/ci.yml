@@ -29,7 +29,10 @@ jobs:
       - run: npm run budget
 
   e2e:
-    runs-on: ubuntu-latest
+    # Named, not latest: the screenshots are compared with ones taken on this
+    # release, and another one draws them slightly differently. Take new ones
+    # (npm run shots:update) when moving it.
+    runs-on: ubuntu-24.04
     needs: check
     steps:
       - uses: actions/checkout@v5
@@ -47,5 +50,8 @@ jobs:
         if: always()
         with:
           name: shots
-          path: test-results/shots/
+          # The second holds what a failed comparison saw, and the difference.
+          path: |
+            test-results/shots/
+            test-results/artifacts/
           retention-days: 7
