@@ -22,6 +22,7 @@ import { useExplorer } from "@/state/explorer";
 import { MODEL_EXAGGERATION } from "@/scene/relief";
 import { SLABS } from "@/design/ramps";
 import DistrictLayerCard from "./DistrictLayerCard";
+import FilmDialog from "./FilmDialog";
 import Locator from "./Locator";
 import ModelDock from "./ModelDock";
 import StageTitle from "./StageTitle";
@@ -91,6 +92,7 @@ export default function ModelView({
   const [panelOpen, setPanelOpen] = useState(() => !!districtId || (!!province && wideScreen()));
   // A first visit: the dock says what the slider does. Once anything has
   // been opened or moved, never again.
+  const [film, setFilm] = useState(false);
   const [fresh, setFresh] = useState(false);
   const touched = !!province || depth > BARELY;
   useEffect(() => {
@@ -403,7 +405,9 @@ export default function ModelView({
         panelOpen={panelOpen}
         onOpenPanel={() => setPanelOpen(true)}
         onSearch={onSearch}
+        onFilm={() => setFilm(true)}
       />
+      {film && <FilmDialog onClose={() => setFilm(false)} />}
 
       <div className="stage-key" data-overlay data-chrome>
         {!province && (

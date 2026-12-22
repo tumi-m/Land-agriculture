@@ -12,6 +12,7 @@ import Pathfinder from "@/components/Pathfinder";
 import ProvinceRanking from "@/components/ProvinceRanking";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { IconArrowRight } from "@/components/ui/icons";
 import { CONTENT_REVIEWED, SOURCE_NOTE } from "@/content/meta";
 import { TOTAL_DAYS } from "@/content/process";
 import { shortDate } from "@/lib/format";
@@ -53,15 +54,17 @@ export default function GuidePage() {
 
       <main>
         <div className="guide-opening">
-          <h1>How to apply for state farmland</h1>
-          <p>
-            Answer four questions to see your lease, your rent, your funding and the office that
-            takes your form. Or watch{" "}
-            <a className="link" href="#film">
-              the 34-second film
+          <div>
+            <h1>How to apply for state farmland</h1>
+            <p>
+              Watch the film to see how it works. Then answer four questions to find your lease,
+              your rent, your funding and the office that takes your form.
+            </p>
+            <a className="btn-solid" href="#route">
+              Start the four questions <IconArrowRight />
             </a>
-            .
-          </p>
+          </div>
+          <FilmTour />
         </div>
 
         <div className="guide-body">
@@ -106,8 +109,6 @@ export default function GuidePage() {
             </Section>
           </div>
         </div>
-
-        <FilmTour />
       </main>
 
       <SiteFooter>

@@ -7,39 +7,46 @@ import { noticePlacement } from "@/lib/exploded-map";
 import { plural, shortDate } from "@/lib/format";
 import { DISTRICTS, PROVINCE_SHAPES } from "@/lib/geo";
 
-/**
- * The studio's launch film (studio/, `npm run ship`), with everything it says
- * written out beside it. The film is a recording of the figures on the day it
- * was made; the text is counted from the same data on every build, so if the
- * data moves on, the text says so first.
- */
 const FILM_MADE = "2026-12-22";
 /** The district the film opens (studio/src/film/data.ts). */
 const OPENED = STATS.districts["cape-winelands-district"];
 
-export default function FilmTour() {
+/**
+ * The studio's launch film (studio/, `npm run ship`). Nothing of it but the
+ * poster loads until it is played.
+ */
+export function Film({ playing = false }: { playing?: boolean }) {
+  return (
+    <video
+      className="film-tour-video"
+      controls
+      autoPlay={playing}
+      preload="none"
+      playsInline
+      poster="/media/launch-poster.jpg"
+      width={1920}
+      height={1080}
+      aria-label="Film: the land, the notices and the wait"
+      aria-describedby="film-tour-says"
+    >
+      <source src="/media/launch.webm" type="video/webm" />
+      <source src="/media/launch-720p.mp4" type="video/mp4" />
+    </video>
+  );
+}
+
+/**
+ * Everything the film says, written out. The film is a recording of the
+ * figures on the day it was made; the text is counted from the same data on
+ * every build, so if the data moves on, the text says so first.
+ */
+export function FilmWords() {
   const placement = noticePlacement();
   return (
-    <section id="film" aria-labelledby="film-tour-title" className="film-tour">
-      <video
-        className="film-tour-video"
-        controls
-        preload="none"
-        playsInline
-        poster="/media/launch-poster.jpg"
-        width={1920}
-        height={1080}
-        aria-describedby="film-tour-summary"
-      >
-        <source src="/media/launch.webm" type="video/webm" />
-        <source src="/media/launch-720p.mp4" type="video/mp4" />
-      </video>
-      <div className="film-tour-text">
-        <h2 id="film-tour-title">The land, the notices and the wait</h2>
-        <p>
-          A 34-second film. Music only, no speech: everything it says is on
-          screen and written here.
-        </p>
+    <div className="film-tour-text">
+      <p id="film-tour-says">34 seconds, no speech.</p>
+      <details>
+        <summary>Read what it says</summary>
         <ol id="film-tour-summary" className="film-tour-beats">
           <li>
             <b>
@@ -82,7 +89,17 @@ export default function FilmTour() {
           </li>
         </ol>
         <p>Made {shortDate(FILM_MADE)} from these figures.</p>
-      </div>
+      </details>
+    </div>
+  );
+}
+
+/** The film at the head of the guide, before anything has to be read. */
+export default function FilmTour() {
+  return (
+    <section id="film" aria-label="The film" className="film-tour">
+      <Film />
+      <FilmWords />
     </section>
   );
 }

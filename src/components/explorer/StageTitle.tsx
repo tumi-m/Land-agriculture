@@ -3,7 +3,7 @@
 import { PROVINCES } from "@/content/provinces";
 import { DISTRICTS_BY_PROVINCE } from "@/lib/geo";
 import { useExplorer } from "@/state/explorer";
-import { IconArrowRight, IconChevronRight, IconSearch } from "@/components/ui/icons";
+import { IconArrowRight, IconChevronRight, IconPlay, IconSearch } from "@/components/ui/icons";
 import AdvertAnswer from "./AdvertAnswer";
 import Locator from "./Locator";
 import { usePlace } from "./usePlace";
@@ -16,10 +16,12 @@ export default function StageTitle({
   panelOpen,
   onOpenPanel,
   onSearch,
+  onFilm,
 }: {
   panelOpen: boolean;
   onOpenPanel: () => void;
   onSearch: () => void;
+  onFilm: () => void;
 }) {
   const { province, district, name, notices } = usePlace();
   const selectProvince = useExplorer((s) => s.selectProvince);
@@ -62,16 +64,24 @@ export default function StageTitle({
       )}
       {!province && <AdvertAnswer notices={notices} />}
       {!panelOpen && (
-        <button
-          type="button"
-          className="btn-solid stage-open"
-          aria-expanded={false}
-          aria-controls="place-panel"
-          onClick={onOpenPanel}
-        >
-          {district ? "Read the layers" : province ? `Farming in ${name}` : "See the adverts"}
-          <IconArrowRight />
-        </button>
+        <div className="stage-ways">
+          <button
+            type="button"
+            className="btn-solid stage-open"
+            aria-expanded={false}
+            aria-controls="place-panel"
+            onClick={onOpenPanel}
+          >
+            {district ? "Read the layers" : province ? `Farming in ${name}` : "See the adverts"}
+            <IconArrowRight />
+          </button>
+          {!province && (
+            <button type="button" className="btn" aria-haspopup="dialog" onClick={onFilm}>
+              <IconPlay />
+              Watch the film
+            </button>
+          )}
+        </div>
       )}
     </section>
   );

@@ -11,7 +11,12 @@
 
 /* --- The opening ------------------------------------------------------------ */
 .guide-opening {
-  padding: 1.25rem var(--gutter) 2rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: 1.5rem 4rem;
+  align-items: center;
+  max-width: 96rem;
+  padding: 1.25rem var(--gutter) 1.5rem;
 }
 .guide-opening h1 {
   font-family: var(--letter);
@@ -20,11 +25,14 @@
   line-height: 1;
   letter-spacing: -0.02em;
 }
-.guide-opening p {
-  max-width: 62ch;
+.guide-opening h1 + p {
+  max-width: 46ch;
   margin-top: 0.85rem;
   font-size: var(--t-lead);
   line-height: 1.45;
+}
+.guide-opening .btn-solid {
+  margin-top: 1.25rem;
 }
 
 /* --- The section list -------------------------------------------------------- */
@@ -619,37 +627,45 @@
   gap: 0 1.5rem;
 }
 
-/* --- The film, back on the water -------------------------------------------------------------- */
-.film-tour {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 2rem 3rem;
-  align-items: center;
-  max-width: 88rem;
-  padding: 4rem var(--gutter) 3rem;
-  scroll-margin-top: -4rem;
-}
+/* --- The film -------------------------------------------------------------------- */
 .film-tour-video {
+  display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
   border-radius: var(--r-plate);
 }
-.film-tour-text > * + *,
-.film-tour-beats > * + * {
-  margin-top: 0.9rem;
+.film-tour-text {
+  margin-top: 0.35rem;
 }
-.film-tour-text h2 {
-  font-family: var(--letter);
-  font-size: var(--t-h2);
+.film-tour-text summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.015em;
+  text-decoration: underline 2px rgb(var(--ink) / 0.35);
+  text-underline-offset: 0.22em;
+  cursor: pointer;
+}
+/* The two stand on one line until the words are opened. */
+.film-tour-text > p {
+  float: left;
+  margin-right: 0.6rem;
+  line-height: 44px;
+}
+.film-tour-beats,
+.film-tour-beats + p {
+  clear: both;
+}
+.film-tour-beats > * + *,
+.film-tour-beats + p {
+  margin-top: 0.9rem;
 }
 .film-tour .source-note {
   margin-top: 0.15rem;
   color: inherit;
 }
+
 .guide .site-footer {
   color: rgb(var(--ink));
 }
@@ -691,6 +707,7 @@
     --sheet: var(--gutter);
   }
   .guide-opening {
+    grid-template-columns: minmax(0, 1fr);
     padding-bottom: 1rem;
   }
   .guide-body {
@@ -717,8 +734,7 @@
     border-radius: 0;
   }
   .guide-section,
-  .route-answer,
-  .film-tour {
+  .route-answer {
     scroll-margin-top: -1.5rem;
   }
 }
@@ -729,10 +745,6 @@
   .guide-part {
     grid-template-columns: minmax(0, 1fr);
     margin-top: 2.75rem;
-  }
-  .film-tour {
-    grid-template-columns: minmax(0, 1fr);
-    padding-top: 2.5rem;
   }
 
   .route {

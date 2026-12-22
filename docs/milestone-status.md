@@ -1144,3 +1144,10 @@ page and white paper plates for what is written about it.
 - An opened district's layer names each stand level with their own layer. In a
   window about 650 px tall they used to be pushed together, with their lines
   running under the source note.
+
+## Landed 22 Dec 2026 — the film comes first
+
+- The film opens the guide, beside its title. It used to sit under all six
+  sections. What it says is still written out, under "Read what it says".
+- "Watch the film" on the first screen of the model plays it in place, and
+  leads on to the four questions. Nothing but the poster loads before that.

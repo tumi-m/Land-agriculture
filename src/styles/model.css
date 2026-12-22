@@ -301,7 +301,10 @@
   margin-top: 1rem;
   line-height: 1.45;
 }
-.stage-open {
+.stage-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-top: 0.9rem;
 }
 
@@ -624,8 +627,11 @@
     margin-top: 0.4rem;
     font-size: var(--t-small);
   }
-  .stage-open {
+  .stage-ways {
     margin-top: 0.6rem;
+  }
+  .stage-ways > * {
+    padding-inline: 0.8rem;
   }
   .anatomy-stage.has-panel .stage-say {
     display: none;

@@ -111,6 +111,12 @@ export const IconDot = (p: IconProps) => (
   </Icon>
 );
 
+export const IconPlay = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8 5l11 7-11 7z" fill="currentColor" />
+  </Icon>
+);
+
 export const IconSpeaker = ({ on, ...p }: IconProps & { on: boolean }) => (
   <Icon {...p}>
     <path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none" />

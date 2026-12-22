@@ -274,6 +274,9 @@
     margin: auto 0 0;
     border-radius: var(--r-plate) var(--r-plate) 0 0;
   }
+  .film-dialog {
+    width: 100vw;
+  }
   .dialog-head,
   .dialog-body {
     padding-left: var(--gutter);
@@ -281,6 +284,15 @@
   .dialog-body {
     padding-right: var(--gutter);
   }
+}
+
+/* The film: as wide as it can be and still fit whole, with its words below. */
+.film-dialog {
+  width: min(60rem, calc(100vw - 2rem), calc((100dvh - 16rem) * 16 / 9));
+  min-width: min(100vw, 30rem);
+}
+.film-dialog .btn-solid {
+  margin-top: 1rem;
 }
 
 /* Where every figure comes from. */
