@@ -1,15 +1,19 @@
 import { SourceNote } from "@/components/ui/SourceNote";
 import { CONTENT_REVIEWED } from "@/content/meta";
 import { NOTICE_CHECKED } from "@/content/farm-notices";
+import { CATEGORIES } from "@/content/categories";
 import { STAGES, TOTAL_DAYS } from "@/content/process";
 import STATS from "@/data/district-stats.json";
 import { noticePlacement } from "@/lib/exploded-map";
 import { plural, shortDate } from "@/lib/format";
 import { DISTRICTS, PROVINCE_SHAPES } from "@/lib/geo";
+import { QUESTION_COUNT } from "@/lib/pathfinder";
 
-const FILM_MADE = "2026-12-22";
+const FILM_MADE = "2026-12-23";
 /** The district the film opens (studio/src/film/data.ts). */
 const OPENED = STATS.districts["cape-winelands-district"];
+/** The answer the film arrives at: a smallholder's (studio/scripts/record.ts). */
+const EXAMPLE = CATEGORIES.find((c) => c.id === 2)!;
 
 /**
  * The studio's launch film (studio/, `npm run ship`). Nothing of it but the
@@ -44,7 +48,7 @@ export function FilmWords() {
   const placement = noticePlacement();
   return (
     <div className="film-tour-text">
-      <p id="film-tour-says">34 seconds, no speech.</p>
+      <p id="film-tour-says">44 seconds, no speech.</p>
       <details>
         <summary>Read what it says</summary>
         <ol id="film-tour-summary" className="film-tour-beats">
@@ -52,7 +56,7 @@ export function FilmWords() {
             <b>
               {PROVINCE_SHAPES.length} provinces and {DISTRICTS.length} districts
             </b>{" "}
-            come apart on the relief model.
+            come apart on the relief model as a finger pulls the app’s slider.
             <SourceNote
               source="District boundaries: Code for Germany, names updated to current official names"
               date={STATS.boundaries.date}
@@ -78,6 +82,15 @@ export function FilmWords() {
               `${placement.awaiting} ${plural(placement.awaiting, "awaits its district", "await their districts")}. `}
             Pins mark districts, not farms.
             <SourceNote source="DLRRD 2026 state farm lease adverts" date={`reviewed ${shortDate(NOTICE_CHECKED)}`} />
+          </li>
+          <li>
+            <b>{QUESTION_COUNT} questions</b> find a route. The example is a
+            smallholder in the Western Cape: a lease of {EXAMPLE.tenure}, at{" "}
+            {EXAMPLE.rental}.
+            <SourceNote
+              source="State land policy and departmental directories"
+              date={`reviewed ${shortDate(CONTENT_REVIEWED)}`}
+            />
           </li>
           <li>
             <b>About {TOTAL_DAYS} days</b> from the closing day to a signed

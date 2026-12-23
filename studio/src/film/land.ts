@@ -22,7 +22,7 @@ export const PROVINCES = Object.fromEntries(PROVINCE_SHAPES.map((p) => [p.code, 
 /** The names on the water and next door, by longitude and latitude. */
 const SEA = [
   { name: "Atlantic Ocean", at: [13.6, -31.2] },
-  { name: "Indian Ocean", at: [32.6, -33.2] },
+  { name: "Indian Ocean", at: [31.0, -36.1] },
   { name: "Lesotho", at: [28.25, -29.6] },
   { name: "Eswatini", at: [31.45, -26.55] },
 ] as const satisfies { name: string; at: [number, number] }[];

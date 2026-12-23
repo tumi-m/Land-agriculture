@@ -5,7 +5,7 @@
  * about where a thing is.
  */
 import * as THREE from "three";
-import { PIN_FALL, SCENES, HEIGHT, WIDTH, pinLands, type Beat } from "./timeline";
+import { MOVES, PIN_FALL, SCENES, HEIGHT, WIDTH, pinLands, type Beat } from "./timeline";
 
 export const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 /** 0 before `from`, 1 after `to`, starting and stopping without a jerk. */
@@ -38,28 +38,32 @@ const POSES: Record<Beat, [Pose, Pose]> = {
     { x: 6, y: 0, z: 5, turn: -23, tilt: 31, distance: 158, right: 0.24, down: 0.02 },
   ],
   country: [
-    { x: 0, y: 0, z: 2, turn: -13, tilt: 47, distance: 246, right: 0.13, down: 0 },
-    { x: 0, y: 0, z: 2, turn: -7, tilt: 49, distance: 240, right: 0.13, down: 0 },
+    { x: 0, y: 0, z: 2, turn: -13, tilt: 47, distance: 314, right: -0.034, down: 0.03 },
+    { x: 0, y: 0, z: 2, turn: -7, tilt: 49, distance: 306, right: -0.034, down: 0.03 },
   ],
   layers: [
-    { x: -30, y: 5.5, z: 32, turn: -30, tilt: 31, distance: 47, right: 0.17, down: 0.02 },
-    { x: -30, y: 5.5, z: 32, turn: -14, tilt: 28, distance: 43.5, right: 0.17, down: 0.02 },
+    { x: -30, y: 5.5, z: 32, turn: -30, tilt: 31, distance: 51, right: 0.115, down: 0.02 },
+    { x: -30, y: 5.5, z: 32, turn: -14, tilt: 28, distance: 47.5, right: 0.115, down: 0.02 },
   ],
   notices: [
-    { x: 0, y: 0, z: 0, turn: -9, tilt: 52, distance: 200, right: 0.15, down: 0.03 },
-    { x: 0, y: 0, z: 0, turn: -2, tilt: 48, distance: 192, right: 0.14, down: 0.02 },
+    { x: 0, y: 0, z: 0, turn: -9, tilt: 52, distance: 268, right: 0.01, down: 0.06 },
+    { x: 0, y: 0, z: 0, turn: -2, tilt: 48, distance: 258, right: 0.01, down: 0.06 },
+  ],
+  route: [
+    { x: 1, y: 0, z: 1, turn: 0, tilt: 44, distance: 208, right: 0.19, down: 0.02 },
+    { x: 1, y: 0, z: 1, turn: 4, tilt: 42, distance: 198, right: 0.19, down: 0.02 },
   ],
   process: [
-    { x: 1, y: 0, z: 1, turn: 3, tilt: 38, distance: 318, right: 0, down: -0.315 },
-    { x: 1, y: 0, z: 1, turn: 7, tilt: 37, distance: 308, right: 0, down: -0.315 },
+    { x: 1, y: 0, z: 1, turn: 6, tilt: 38, distance: 318, right: 0, down: -0.325 },
+    { x: 1, y: 0, z: 1, turn: 10, tilt: 37, distance: 308, right: 0, down: -0.325 },
   ],
   end: [
-    { x: 2, y: 0, z: 2, turn: 6, tilt: 45, distance: 202, right: 0.18, down: 0.01 },
-    { x: 2, y: 0, z: 2, turn: 10, tilt: 43, distance: 192, right: 0.18, down: 0.01 },
+    { x: 2, y: 0, z: 2, turn: 8, tilt: 45, distance: 212, right: 0.2, down: 0.02 },
+    { x: 2, y: 0, z: 2, turn: 12, tilt: 43, distance: 203, right: 0.2, down: 0.02 },
   ],
 };
 /** How long the camera takes to reach each beat. */
-const MOVE: Record<Beat, number> = { title: 1, country: 62, layers: 84, notices: 78, process: 54, end: 48 };
+const MOVE: Record<Beat, number> = { title: 1, country: 62, layers: 84, notices: 78, route: 58, process: 54, end: 50 };
 
 const mix = (a: Pose, b: Pose, t: number): Pose => {
   const out = {} as Pose;
@@ -128,21 +132,60 @@ export interface Opening {
 
 export function openingAt(frame: number): Opening {
   const { country, layers, notices } = SCENES;
-  const shut = notices.from - 12;
+  const shut = MOVES.country;
   const open = (from: number, over: number, closing: number, closed: number) =>
     ease(frame, from, from + over) * (1 - ease(frame, closing, closed));
   return {
     lines: Math.max(
       ease(frame, country.from + 66, country.from + 92) * (1 - ease(frame, layers.from + 60, layers.from + 100)),
-      0.6 * ease(frame, notices.from - 20, notices.from + 40),
+      0.6 * ease(frame, notices.from + 10, notices.from + 60),
     ),
-    provinces: open(country.from + 14, 66, layers.from - 4, layers.from + 56),
-    quiet: open(layers.from + 10, 60, shut + 14, shut + 66),
-    districts: open(layers.from + 34, 60, shut + 8, shut + 56),
-    lift: open(layers.from + 56, 56, shut, shut + 50),
-    gaps: [0, 1, 2].map((i) => open(layers.from + 84 + i * 9, 50, shut - 8 + (2 - i) * 4, shut + 32)),
+    // The finger's own pull, on the slider that does this in the app.
+    provinces: open(MOVES.pull, MOVES.apart - MOVES.pull, layers.from + 6, layers.from + 62),
+    quiet: open(MOVES.province, 60, shut + 14, shut + 62),
+    districts: open(MOVES.province + 14, 52, shut + 8, shut + 54),
+    lift: open(MOVES.district, 44, shut, shut + 48),
+    gaps: [0, 1, 2].map((i) => open(MOVES.district + 14 + i * 8, 46, shut - 4 + (2 - i) * 4, shut + 34)),
   };
 }
+
+/** How the phone is held: where its middle is in the frame, and how large. */
+export interface Hold {
+  x: number;
+  y: number;
+  scale: number;
+  /** Turned away from us, to the left, in degrees. */
+  turn: number;
+}
+/** Beside the land, close up for the questions, and out of the frame. */
+const BESIDE: Hold = { x: 1608, y: 540, scale: 1.1, turn: -11 };
+const BELOW: Hold = { x: 1640, y: 1720, scale: 1.1, turn: -24 };
+const CLOSE: Hold = { x: 1352, y: 706, scale: 1.55, turn: 0 };
+const CLOSE_LOW: Hold = { ...CLOSE, y: 372 };
+
+export function holdAt(frame: number): Hold {
+  const { title, country, route, process, end } = SCENES;
+  const moves: [Hold, number, number][] = [
+    [BESIDE, title.duration - 34, country.from + 32],
+    [CLOSE, route.from - 6, route.from + 44],
+    [CLOSE_LOW, route.from + 96, route.from + 134],
+    [BELOW, process.from + 4, process.from + 44],
+    [BESIDE, end.from - 8, end.from + 40],
+  ];
+  let hold = BELOW;
+  for (const [to, from, until] of moves) {
+    if (frame < from) break;
+    const t = ease(frame, from, until);
+    const was = hold;
+    hold = Object.fromEntries((Object.keys(to) as (keyof Hold)[]).map((k) => [k, was[k] + (to[k] - was[k]) * t])) as unknown as Hold;
+  }
+  // A hand is never quite still.
+  return { ...hold, turn: hold.turn + 1.4 * Math.sin(frame / 52), y: hold.y + 3 * Math.sin(frame / 41) };
+}
+
+/** How far the eye has left the land for the phone: while there are questions to read. */
+export const onPhone = (frame: number) =>
+  ease(frame, SCENES.route.from, SCENES.route.from + 44) * (1 - ease(frame, SCENES.process.from, SCENES.process.from + 40));
 
 export interface PinState {
   /** How far above its place, in scene units; 0 once it is in. */

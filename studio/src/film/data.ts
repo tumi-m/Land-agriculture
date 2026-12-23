@@ -13,11 +13,11 @@ import STATS from "@/data/district-stats.json";
 import COLOURS from "../../../scripts/data/raster-colors.json";
 import SKIN from "../../../public/data/layers/skin.json";
 
-/** "2026-09-09" → "9 Sep 2026", without the runtime's locale data. */
+/** "2026-09-09" → "9 Sep 2026", without the runtime's locale data. It never breaks across two lines. */
 export function longDate(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1];
-  return `${d} ${month} ${y}`;
+  return `${d}\u00a0${month}\u00a0${y}`;
 }
 
 export const COUNTS = {
@@ -32,6 +32,7 @@ export const SOURCES = {
   cover: "Land cover: ESA WorldCover 2021 v200",
   notices: `DLRRD 2026 state farm lease adverts, reviewed ${longDate(NOTICE_CHECKED)}`,
   noticesUrl: NOTICE_INDEX,
+  route: `State land policy and departmental directories, reviewed ${longDate(CONTENT_REVIEWED)}`,
   process: `Approximate stage durations from state land lease policy as summarised in the guide, reviewed ${longDate(CONTENT_REVIEWED)}`,
 };
 

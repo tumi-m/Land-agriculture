@@ -13,7 +13,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import ffmpeg from "ffmpeg-static";
-import { DURATION, FPS, PIN_COUNT, SCENES, layerNamed, pinLands } from "../src/film/timeline";
+import { DURATION, FPS, PIN_COUNT, MOVES, SCENES, TAPS, layerNamed, pinLands } from "../src/film/timeline";
 
 const RATE = 48_000;
 const STUDIO = join(import.meta.dirname, "..");
@@ -84,12 +84,13 @@ const sec = (frame: number) => frame / FPS;
   const seconds = DURATION / FPS;
   const left = track(seconds);
   const right = track(seconds);
-  // One chord per beat: A minor, F, D minor, C, G, A minor — calm, unresolved, then home.
+  // One chord per beat: A minor, F, D minor, C, E minor, G, A minor — calm, unresolved, then home.
   const chords: [number, number, number[]][] = [
     [SCENES.title.from, SCENES.country.from + 15, [110, 164.81, 220, 261.63]],
     [SCENES.country.from, SCENES.layers.from + 15, [87.31, 130.81, 174.61, 220]],
     [SCENES.layers.from, SCENES.notices.from + 15, [73.42, 146.83, 220, 349.23]],
-    [SCENES.notices.from, SCENES.process.from + 15, [130.81, 196, 261.63, 329.63]],
+    [SCENES.notices.from, SCENES.route.from + 15, [130.81, 196, 261.63, 329.63]],
+    [SCENES.route.from, SCENES.process.from + 15, [82.41, 164.81, 196, 246.94]],
     [SCENES.process.from, SCENES.end.from + 15, [98, 146.83, 196, 246.94]],
     [SCENES.end.from, DURATION, [110, 164.81, 220, 329.63]],
   ];
@@ -118,6 +119,20 @@ const sec = (frame: number) => frame / FPS;
     left.tone(at, 1760, 0.12 * (1 - pan * 0.7), 0.002, 0.05);
     right.tone(at, 1760, 0.12 * (0.3 + pan * 0.7), 0.002, 0.05);
   }
+  // A soft knock wherever the finger comes down on the phone, from its side of the room.
+  for (const frame of TAPS) {
+    for (const [f, g, d] of [[190, 0.3, 0.035], [420, 0.12, 0.02]] as const) {
+      left.tone(sec(frame), f, g * 0.6, 0.002, d);
+      right.tone(sec(frame), f, g, 0.002, d);
+    }
+  }
+  // The country coming apart under the slider: a note opens into a fifth and an octave.
+  const pulled = sec(MOVES.apart - MOVES.pull);
+  [174.61, 261.63, 349.23].forEach((f, i) => {
+    const at = sec(MOVES.pull) + (pulled * i) / 3;
+    left.tone(at, f, 0.12, 0.5, 0.7);
+    right.tone(at, f * 1.002, 0.12, 0.5, 0.7);
+  });
   const raw = join(TMP, "score-raw.wav");
   writeWav(raw, [left.data, right.data]);
   // Levelled to -16 LUFS integrated, the usual target for web video.

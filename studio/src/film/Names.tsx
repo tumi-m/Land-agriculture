@@ -15,10 +15,10 @@ import { FONTS } from "../lib/fonts";
 
 const HALO = Array.from({ length: 8 }, () => `0 0 3px ${PALETTE.landHalo}`).join(", ");
 /** Gauteng is too small to hold a name the size of the others. */
-const SIZE: Record<string, number> = { NC: 46, EC: 38, WC: 36, GP: 25, KZN: 26, MP: 24, NW: 34, LP: 36, FS: 36 };
+const SIZE: Record<string, number> = { NC: 38, EC: 33, WC: 31, GP: 21, KZN: 23, MP: 21, NW: 28, LP: 31, FS: 31 };
 
 /** Moved with the parted land, so each name keeps to its own piece: east and south. */
-const SHIFT: Record<string, [number, number]> = { LP: [2.5, 0.5], KZN: [-0.6, -3.2], MP: [0.8, -2.2], GP: [0, 0], NW: [1.4, 0.4], EC: [1.6, 0], WC: [-0.6, 0] };
+const SHIFT: Record<string, [number, number]> = { LP: [2.5, 0.5], KZN: [-0.6, -3.2], MP: [1.8, -1.2], GP: [-0.9, -1.4], NW: [1.4, 0.4], EC: [1.6, 0], WC: [-0.6, 0] };
 
 /** Where the layers' tags stand, and how far apart. */
 const TAG_X = 96;
@@ -30,10 +30,10 @@ const TAG_GAP = 146;
 
 export function Names({ land, camera, frame }: { land: Land; camera: THREE.PerspectiveCamera; frame: number }) {
   const open = openingAt(frame);
-  const { country, layers, notices, process } = SCENES;
+  const { country, layers, notices, route } = SCENES;
   const named = ease(frame, country.from + 40, country.from + 66) * (1 - ease(frame, layers.from - 6, layers.from + 12));
   // The pins have the land to themselves; the water keeps its names.
-  const pinned = ease(frame, notices.from + 56, notices.from + 80) * (1 - ease(frame, process.from - 6, process.from + 14));
+  const pinned = ease(frame, notices.from + 56, notices.from + 80) * (1 - ease(frame, route.from - 6, route.from + 14));
   const water = Math.max(named, pinned);
 
   return (
@@ -72,7 +72,9 @@ export function Names({ land, camera, frame }: { land: Land; camera: THREE.Persp
           const country = land.next.find((p) => p.id === name.toLowerCase());
           // They keep quiet until the provinces are home again.
           const shown = country ? pinned : water;
-          const p = onScreen(camera, at.clone().setY(country ? 4 : 0));
+          // Once the land has closed there is room for the Indian Ocean nearer to it, clear of the phone.
+          const nearer = name === "Indian Ocean" && pinned > 0 ? -13 : 0;
+          const p = onScreen(camera, at.clone().setY(country ? 4 : 0).add(new THREE.Vector3(nearer, 0, 0)));
           return (
             <div
               key={name}
@@ -104,7 +106,7 @@ export function Names({ land, camera, frame }: { land: Land; camera: THREE.Persp
 
 /** A pin that stands for more than one advert says how many. */
 function PinCounts({ land, camera, frame }: { land: Land; camera: THREE.PerspectiveCamera; frame: number }) {
-  const gone = 1 - ease(frame, SCENES.process.from, SCENES.process.from + 16);
+  const gone = 1 - ease(frame, SCENES.route.from - 6, SCENES.route.from + 14);
   if (gone <= 0) return null;
   return NOTICE_PINS.map((pin, i) => {
     const shown = arrive(frame, pinLands(i), pinLands(i) + 12);
@@ -156,9 +158,13 @@ function LayerTags({ land, camera, frame }: { land: Land; camera: THREE.Perspect
       <svg width="100%" height="100%" style={{ position: "absolute", inset: 0, opacity: gone }}>
         {FEATURED_LAYERS.layers.map((layer, i) => {
           // The point of this layer's cut edge furthest to the left on screen.
-          const edge = reachOf(featured)
-            .map((r) => onScreen(camera, edgeAt(featured, i, r)))
-            .reduce((a, b) => (b.x < a.x ? b : a));
+          // State land has something to point at: its advert's pin.
+          const edge =
+            i === 3
+              ? onScreen(camera, featured.group.position.clone().add(land.register))
+              : reachOf(featured)
+                  .map((r) => onScreen(camera, edgeAt(featured, i, r)))
+                  .reduce((a, b) => (b.x < a.x ? b : a));
           const drawn = arrive(frame, layerNamed(i) + 6, layerNamed(i) + 30);
           const y = TAG_TOP + i * TAG_GAP + 21;
           // From the heading along its own line, then down to the layer.
@@ -193,8 +199,8 @@ function LayerTags({ land, camera, frame }: { land: Land; camera: THREE.Perspect
               {layer.name}
               <Key of={layer.name} />
             </div>
-            <div style={{ fontSize: 28, lineHeight: 1.2, marginTop: 3 }}>{layer.says}</div>
-            <div style={{ fontSize: 21, marginTop: 3 }}>{layer.source}</div>
+            <div style={{ fontSize: 31, lineHeight: 1.18, marginTop: 2 }}>{layer.says}</div>
+            <div style={{ fontSize: 24, lineHeight: 1.2, marginTop: 1 }}>{layer.source}</div>
           </div>
         );
       })}

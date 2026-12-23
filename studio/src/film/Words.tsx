@@ -7,7 +7,7 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { COUNTS, COVER, FEATURED_LAYERS, LAST_CLOSED, NOTICE_PINS, NOTICE_PLACEMENT, PROCESS, SOURCES } from "./data";
 import { arrive, ease } from "./shot";
-import { PIN_FALL, PINS_START, SCENES, STAGE_START, STAGE_STEP, pinLands } from "./timeline";
+import { MOVES, PIN_FALL, PINS_START, SCENES, STAGE_START, STAGE_STEP, pinLands } from "./timeline";
 import { PALETTE } from "./theme";
 import { FONTS } from "../lib/fonts";
 import { SplitText, gsap, useTimeline } from "../lib/gsap";
@@ -23,7 +23,7 @@ export interface FilmProps {
 const LEFT = 96;
 const display: CSSProperties = { fontFamily: FONTS.letter, fontWeight: 700, letterSpacing: "-0.015em", lineHeight: 1 };
 const lead: CSSProperties = { fontSize: 38, lineHeight: 1.3, textWrap: "balance" };
-const note: CSSProperties = { fontSize: 22, lineHeight: 1.35, color: PALETTE.ink, textWrap: "pretty" };
+const note: CSSProperties = { fontSize: 26, lineHeight: 1.32, color: PALETTE.ink, textWrap: "pretty" };
 
 /** The app's name, set as its header sets it. */
 export function Wordmark({ size = 40 }: { size?: number }) {
@@ -75,7 +75,7 @@ export function TitleWords() {
           </div>
         </Rise>
       </div>
-      <Rise at={52} style={{ position: "absolute", left: LEFT, bottom: 70, width: 480 }}>
+      <Rise at={52} style={{ position: "absolute", left: LEFT, bottom: 60, width: 560 }}>
         <div style={note}>{SOURCES.land}.</div>
       </Rise>
     </AbsoluteFill>
@@ -91,15 +91,16 @@ export function CountryWords() {
           <br />
           {COUNTS.districts} districts
         </div>
+        <div style={{ ...lead, marginTop: 20, width: 500 }}>Pull them apart with a finger, in your phone’s browser. Nothing to install.</div>
       </Rise>
-      <Rise at={48} style={{ position: "absolute", left: LEFT, bottom: 70, width: 500 }}>
+      <Rise at={48} style={{ position: "absolute", left: LEFT, bottom: 60, width: 560 }}>
         {COVER.map(({ name, tint }) => (
           <div key={name} style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 27, lineHeight: 1.4 }}>
             <span style={{ width: 30, height: 20, borderRadius: 4, background: tint }} />
             {name}
           </div>
         ))}
-        <div style={{ ...note, marginTop: 20 }}>
+        <div style={{ ...note, fontSize: 24, marginTop: 16, width: 440 }}>
           {SOURCES.cover}. {SOURCES.boundaries}.
         </div>
       </Rise>
@@ -110,11 +111,11 @@ export function CountryWords() {
 export function LayerWords() {
   return (
     <AbsoluteFill>
-      <Rise at={56} style={{ position: "absolute", left: LEFT, top: 92, width: 900 }}>
+      <Rise at={MOVES.district - SCENES.layers.from + 4} style={{ position: "absolute", left: LEFT, top: 92, width: 900 }}>
         <div style={{ ...display, fontSize: 92 }}>{FEATURED_LAYERS.name.replace(/ District$/, "")}</div>
         <div style={{ ...lead, marginTop: 14, width: 560 }}>One district of {COUNTS.districts}. Each opens into what is known about it.</div>
       </Rise>
-      <Rise at={150} style={{ position: "absolute", left: LEFT, bottom: 70, width: 520 }}>
+      <Rise at={150} style={{ position: "absolute", left: LEFT, bottom: 46, width: 560 }}>
         <div style={{ ...note, whiteSpace: "pre-line" }}>{FEATURED_LAYERS.note}</div>
       </Rise>
     </AbsoluteFill>
@@ -128,14 +129,14 @@ export function NoticeWords() {
   const placed = new Set(NOTICE_PINS.flatMap((p, i) => (now >= pinLands(i) ? p.ids : []))).size;
   return (
     <AbsoluteFill>
-      <Rise at={PINS_START + PIN_FALL} style={{ position: "absolute", left: LEFT, top: 92, width: 560 }}>
-        <div style={{ ...display, fontSize: 250, color: PALETTE.state, fontVariantNumeric: "lining-nums tabular-nums" }}>
+      <Rise at={PINS_START + PIN_FALL} style={{ position: "absolute", left: LEFT, top: 78, width: 500 }}>
+        <div style={{ ...display, fontSize: 220, color: PALETTE.state, fontVariantNumeric: "lining-nums tabular-nums" }}>
           {placed}
         </div>
-        <div style={{ ...lead, fontSize: 42, lineHeight: 1.2, marginTop: 8 }}>
+        <div style={{ ...lead, fontSize: 40, lineHeight: 1.2, marginTop: 4, width: 440 }}>
           of {COUNTS.notices} state farm lease adverts, pinned in {NOTICE_PINS.length} districts
         </div>
-        <div style={{ fontSize: 30, lineHeight: 1.35, marginTop: 24, width: 540 }}>
+        <div style={{ fontSize: 32, lineHeight: 1.3, marginTop: 18, width: 460 }}>
           A pin marks a district, not a farm.
           <br />
           {NOTICE_PLACEMENT.awaiting > 0 &&
@@ -144,7 +145,7 @@ export function NoticeWords() {
           All have closed, the last on {LAST_CLOSED}.
         </div>
       </Rise>
-      <Rise at={PINS_START + 24} style={{ position: "absolute", left: LEFT, bottom: 70, width: 560 }}>
+      <Rise at={PINS_START + 24} style={{ position: "absolute", left: LEFT, bottom: 60, width: 540 }}>
         <div style={note}>
           A number is the adverts at that pin.
           {NOTICE_PLACEMENT.spanning > 0 &&
@@ -157,11 +158,35 @@ export function NoticeWords() {
   );
 }
 
-const SHEET = 700;
+export function RouteWords() {
+  return (
+    <AbsoluteFill>
+      <Rise at={30} style={{ position: "absolute", left: LEFT, top: 250, width: 860 }}>
+        <div style={{ ...display, fontSize: 116, lineHeight: 1.04 }}>
+          Four questions
+          <br />
+          find your route
+        </div>
+        <div style={{ ...lead, fontSize: 42, marginTop: 30, width: 640 }}>
+          Your lease, your rent, your funding, and the office that takes your form.
+        </div>
+      </Rise>
+      <Rise at={56} style={{ position: "absolute", left: LEFT, bottom: 60, width: 780 }}>
+        <div style={note}>
+          Example: a smallholder in the Western Cape, in their own name.
+          <br />
+          {SOURCES.route}.
+        </div>
+      </Rise>
+    </AbsoluteFill>
+  );
+}
+
+const SHEET = 716;
 const CHART = 1920 - LEFT * 2;
 const dayX = (days: number) => (days / PROCESS.totalDays) * CHART;
 const STARTS = PROCESS.stages.map((_, i) => PROCESS.stages.slice(0, i).reduce((sum, s) => sum + s.days, 0));
-const ROW = 88;
+const ROW = 91;
 const TICKS = [0, 30, 60, PROCESS.totalDays];
 
 /** The wait, to scale: each stage is a bar that starts where the last ends. */
@@ -179,7 +204,7 @@ export function ProcessSheet() {
           borderRadius: "28px 28px 0 0",
           boxShadow: "0 -18px 60px rgb(12 38 48 / 0.22)",
           transform: `translateY(${(1 - up) * (SHEET + 90)}px)`,
-          padding: `48px ${LEFT}px`,
+          padding: `40px ${LEFT}px`,
         }}
       >
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
@@ -188,7 +213,7 @@ export function ProcessSheet() {
           </div>
           <div style={{ fontSize: 34 }}>You apply before the advert closes. Then:</div>
         </div>
-        <div style={{ position: "relative", marginTop: 38, height: ROW * PROCESS.stages.length }}>
+        <div style={{ position: "relative", marginTop: 30, height: ROW * PROCESS.stages.length }}>
           {TICKS.map((d) => (
             <div
               key={d}
@@ -207,7 +232,7 @@ export function ProcessSheet() {
                   left: d === PROCESS.totalDays ? undefined : -2,
                   right: d === PROCESS.totalDays ? 0 : undefined,
                   marginTop: 4,
-                  fontSize: 23,
+                  fontSize: 26,
                   color: PALETTE.muted,
                   whiteSpace: "nowrap",
                 }}
@@ -245,15 +270,14 @@ export function ProcessSheet() {
                     padding: "2px 6px",
                   }}
                 >
-                  <div style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.2 }}>
-                    {stage.actor} <span style={{ fontWeight: 400 }}>· {stage.duration.toLowerCase()}</span>
-                  </div>
+                  <div style={{ fontSize: 33, fontWeight: 600, lineHeight: 1.12 }}>{stage.actor}</div>
+                  <div style={{ fontSize: 30, lineHeight: 1.12 }}>{stage.duration.toLowerCase()}</div>
                 </div>
               </div>
             );
           })}
         </div>
-        <div style={{ ...note, position: "absolute", left: LEFT, bottom: 26, fontSize: 21, color: PALETTE.muted }}>
+        <div style={{ ...note, position: "absolute", left: LEFT, bottom: 16, fontSize: 24, color: PALETTE.muted }}>
           {SOURCES.process}.
         </div>
       </div>
@@ -261,20 +285,33 @@ export function ProcessSheet() {
   );
 }
 
-/** The site address is an input prop, never typed in. */
+/** The site address comes from the brief, or SITE_URL. */
 export function EndWords({ siteUrl }: Pick<FilmProps, "siteUrl">) {
   return (
     <AbsoluteFill>
-      <Settle at={14} style={{ position: "absolute", left: LEFT, top: 330 }}>
-        <div style={{ ...display, fontSize: 150 }}>Asbonge</div>
-        <div style={{ fontFamily: FONTS.letter, fontSize: 76, lineHeight: 1.1, marginTop: 20 }}>Land Locator</div>
+      <Settle at={27} style={{ position: "absolute", left: LEFT, top: 236 }}>
+        <div style={{ ...display, fontSize: 168 }}>Asbonge</div>
+        <div style={{ fontFamily: FONTS.letter, fontSize: 82, lineHeight: 1.1, marginTop: 16 }}>Land Locator</div>
       </Settle>
-      <Settle at={22} style={{ position: "absolute", left: LEFT, top: 630, width: 470 }}>
+      <Settle at={33} style={{ position: "absolute", left: LEFT, top: 536, width: 560 }}>
         <div style={{ ...lead, fontSize: 44, lineHeight: 1.22 }}>Find state farmland to lease, and how to apply for it.</div>
       </Settle>
       {siteUrl && (
-        <Settle at={30} style={{ position: "absolute", left: LEFT, top: 820 }}>
-          <div style={{ ...lead, fontSize: 44, fontWeight: 600 }}>{siteUrl}</div>
+        <Settle at={39} style={{ position: "absolute", left: LEFT, top: 706 }}>
+          <div
+            style={{
+              fontSize: 58,
+              fontWeight: 600,
+              lineHeight: 1,
+              whiteSpace: "nowrap",
+              background: PALETTE.ink,
+              color: PALETTE.paper,
+              borderRadius: 16,
+              padding: "26px 34px 30px",
+            }}
+          >
+            {siteUrl}
+          </div>
         </Settle>
       )}
     </AbsoluteFill>

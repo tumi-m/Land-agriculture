@@ -1,15 +1,17 @@
 /**
  * The launch film: one shot of the relief model (LandStage), the names of
- * its places standing on it (Names), and the words of each beat over both.
+ * its places standing on it (Names), the app in a hand beside it (Phone),
+ * and the words of each beat.
  */
 import { useEffect, useMemo, useState } from "react";
 import * as THREE from "three";
 import { AbsoluteFill, Html5Audio, Sequence, staticFile, useCurrentFrame, useDelayRender } from "remotion";
 import { LandStage } from "./LandStage";
 import { Names } from "./Names";
-import { CountryWords, EndWords, LayerWords, NoticeWords, ProcessSheet, TitleWords, type FilmProps } from "./Words";
+import { Phone } from "./Phone";
+import { CountryWords, EndWords, LayerWords, NoticeWords, ProcessSheet, RouteWords, TitleWords, type FilmProps } from "./Words";
 import { loadLand, type Land } from "./land";
-import { aim } from "./shot";
+import { aim, onPhone } from "./shot";
 import { SCENES } from "./timeline";
 import { PALETTE } from "./theme";
 import { FONTS } from "../lib/fonts";
@@ -32,7 +34,7 @@ const WORDS = {
   country: CountryWords,
   layers: LayerWords,
   notices: NoticeWords,
-  process: ProcessSheet,
+  route: RouteWords,
 } as const;
 
 export function LaunchFilm({ siteUrl, draft = false, wordless = false }: FilmProps) {
@@ -41,9 +43,14 @@ export function LaunchFilm({ siteUrl, draft = false, wordless = false }: FilmPro
   const camera = useMemo(() => new THREE.PerspectiveCamera(), []);
   aim(camera, frame);
 
+  // Soft behind the phone while its screen is what there is to read.
+  const soft = 9 * onPhone(frame);
+
   return (
     <AbsoluteFill style={{ background: PALETTE.sea, color: PALETTE.ink, fontFamily: FONTS.ui }}>
-      {land && <LandStage land={land} frame={frame} draft={draft} />}
+      <AbsoluteFill style={soft > 0.05 ? { filter: `blur(${soft}px)`, transform: `scale(${1 + soft / 300})` } : undefined}>
+        {land && <LandStage land={land} frame={frame} draft={draft} />}
+      </AbsoluteFill>
       {land && !wordless && <Names land={land} camera={camera} frame={frame} />}
       {!wordless && (Object.keys(WORDS) as (keyof typeof WORDS)[]).map((name) => {
         const Words = WORDS[name];
@@ -53,6 +60,11 @@ export function LaunchFilm({ siteUrl, draft = false, wordless = false }: FilmPro
           </Sequence>
         );
       })}
+      {!wordless && <Phone frame={frame} siteUrl={siteUrl} />}
+      {/* The sheet comes up over the phone. */}
+      <Sequence name="process" from={SCENES.process.from} durationInFrames={SCENES.process.duration}>
+        {!wordless && <ProcessSheet />}
+      </Sequence>
       <Sequence name="end" from={SCENES.end.from} durationInFrames={SCENES.end.duration}>
         {!wordless && <EndWords siteUrl={siteUrl} />}
       </Sequence>

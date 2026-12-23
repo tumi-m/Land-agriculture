@@ -11,7 +11,7 @@ Run `npm run skills` at the repo root first: it fetches the Remotion, GSAP and M
 
 ## The loop
 
-`brief → design → animate → build → sound → render → review → ship`, all from `studio/`:
+`brief → design → record → animate → build → sound → render → review → ship`, all from `studio/`:
 
 | Step | Command | What it does |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Run `npm run skills` at the repo root first: it fetches the Remotion, GSAP and M
 | design | `npm run design` | Satori title card and poster, SVGO-cleaned outline; stages the fonts and a copy of the app's map data. |
 | animate | `npm run studio` | Remotion Studio, to scrub and tune scenes. `npm run explainer` opens the Motion Canvas editor. |
 | build | `npm run typecheck` | Both projects, the film and the explainers. |
+| record | `npm run record` | Films the running app for the phone, a frame at a time, and notes where the finger is. Needs the app built and started; see `studio/README.md`. |
 | sound | `npm run sound` | Synthesises the score on the film's own timeline and the app's three cues; FFmpeg levels and encodes them. It rewrites `public/sounds/`: keep the committed cues unless they were meant to change. |
 | render | `npm run render` | The master, `out/launch-master.mp4`. `npm run explainer:render` renders the explainers headless. |
 | review | `npm run review` | Checks the master against the brief and writes `out/review/`: a report, a contact sheet and one still per scene. Look at them. |

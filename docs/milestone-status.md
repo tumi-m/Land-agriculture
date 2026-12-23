@@ -1177,3 +1177,19 @@ page and white paper plates for what is written about it.
   story at a stop, Back walks it backwards, and going elsewhere ends it.
 - The plan's "Rivers and irrigation" became the rain story: the river and
   irrigation records here are too thin to carry seven stops.
+
+## Landed 23 Dec 2026 — the film shows the app
+
+- The film is remade, 44 seconds. The app runs on a phone beside the land, and
+  one finger drives both: it pulls the provinces apart, opens Cape Winelands,
+  reads the adverts and answers the four questions. It ends on the name and
+  the site's address.
+- The phone plays recordings of the real app, made a frame at a time by
+  `npm run record` in `studio/`. The land, the cut and the score take their
+  timing from the recording. Record again when the app's look changes.
+- The address is `site` in `studio/briefs/launch.json`. Change it there and
+  render again if the site moves.
+- The recording stops above the officials' own names and numbers.
+- "Read what it says" beside the film has the four questions added to it.
+- Seen while filming, not fixed: on a phone with the adverts open, "FS" sits on
+  "Lesotho" on the small map.

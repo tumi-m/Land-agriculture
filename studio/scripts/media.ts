@@ -19,6 +19,8 @@ for (const dir of [OUT, REVIEW, SHIP]) mkdirSync(dir, { recursive: true });
 
 export interface Brief {
   composition: string;
+  /** The app's address, as people type it. */
+  site: string;
   seconds: number;
   fps: number;
   width: number;
@@ -29,6 +31,9 @@ export interface Brief {
 }
 
 export const brief: Brief = JSON.parse(readFileSync(join(STUDIO, "briefs", "launch.json"), "utf8"));
+
+/** What the end card and the phone's address bar say. */
+export const SITE = (process.env.SITE_URL ?? brief.site).replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 /**
  * Runs FFmpeg and returns its log. FFmpeg writes its reports (loudness,

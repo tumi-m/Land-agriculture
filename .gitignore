@@ -34,6 +34,7 @@ studio/public/design/
 studio/public/sound/
 studio/public/fonts/
 studio/public/data/
+studio/public/app/
 
 # Agent skills fetched at pinned commits by `npm run skills`; only the
 # repo's own skill is committed.

@@ -12,7 +12,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DURATION } from "../src/film/timeline";
-import { MASTER, OUT, STUDIO, brief, ffmpeg } from "./media";
+import { MASTER, OUT, SITE, STUDIO, brief, ffmpeg } from "./media";
 
 const gl = process.env.REMOTION_GL ?? "angle";
 const parts = Math.max(1, Number(process.env.REMOTION_PARTS ?? (gl === "swangle" ? 4 : 1)));
@@ -48,7 +48,7 @@ await Promise.all(
       "--timeout=120000",
       ...(parts > 1 ? ["--concurrency=1", "--log=error"] : []),
       ...(process.env.REMOTION_BROWSER ? [`--browser-executable=${process.env.REMOTION_BROWSER}`] : []),
-      ...(process.env.SITE_URL ? [`--props=${JSON.stringify({ siteUrl: process.env.SITE_URL })}`] : []),
+      `--props=${JSON.stringify({ siteUrl: SITE })}`,
     ]),
   ),
 );

@@ -28,13 +28,14 @@ test("the guide shows the launch film without downloading it, with its words bes
   // Everything the film says, as text, each figure with its source.
   const beats = page.locator("#film-tour-summary > li");
   await page.getByText("Read what it says").click();
-  await expect(beats).toHaveCount(4);
+  await expect(beats).toHaveCount(5);
   await expect(beats.nth(0)).toContainText(/\d+ provinces and \d+ districts/);
   await expect(beats.nth(1)).toContainText(/opens into its layers: .*pH \d.*\d+ mm of rain a year/);
   await expect(beats.nth(2)).toContainText(/\d+ of \d+ reviewed lease notices/);
   await expect(beats.nth(2)).toContainText("Pins mark districts, not farms.");
-  await expect(beats.nth(3)).toContainText(/About \d+ days/);
-  for (let i = 0; i < 4; i++) await expect(beats.nth(i).locator(".source-note")).toBeVisible();
+  await expect(beats.nth(3)).toContainText(/4 questions find a route.*R1 per year/);
+  await expect(beats.nth(4)).toContainText(/About \d+ days/);
+  for (let i = 0; i < 5; i++) await expect(beats.nth(i).locator(".source-note")).toBeVisible();
 });
 
 test("the film plays from the first screen of the site, and closing it stops it", async ({ page }) => {
